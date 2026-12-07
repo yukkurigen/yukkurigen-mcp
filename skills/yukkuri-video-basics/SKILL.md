@@ -11,7 +11,7 @@ description: ゆっくり解説・ずんだもん解説の動画（MP4）を Yuk
 台本（話者＋セリフの配列）を YukkuriGen に渡すと、音声・字幕・立ち絵・BGM・効果音を入れた **MP4** が返る。
 **台本はあなた（AI）が書く。** 台本はサーバで生成しない（LLM は呼ばない）。
 
-作例（霊夢・魔理沙、AI が書いた台本をそのまま焼いたものの9場面）:
+作例（ずんだもん・四国めたん、AI が書いた台本をそのまま焼いたものの9場面）:
 https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri-scenes.jpg
 
 ## つなぐ

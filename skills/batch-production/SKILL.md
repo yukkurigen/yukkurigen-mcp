@@ -7,7 +7,7 @@ description: 複数本のゆっくり・ずんだもん動画を1回の呼び出
 
 `create_yukkuri_videos_batch` に最大20件をまとめて渡す。各件は `create_yukkuri_video` と**まったく同じ形**。
 
-作例（ゆっくり霊夢・魔理沙の3本を1回で。霊夢・魔理沙の声はいま準備中なので、作るならずんだもん・四国めたんで）:
+作例（ずんだもんの動画3本）:
 https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/batch.jpg
 
 ## 手順
