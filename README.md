@@ -37,12 +37,6 @@
 
 → [MP4 をダウンロード（720p・約96秒・音あり・6.7MB）](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/zunda.mp4)
 
-**霊夢・魔理沙「寝る前のスマホが睡眠を壊す理由」**
-
-![霊夢と魔理沙の解説動画の9場面。表情が行ごとに変わる（困り・ドヤ顔・大喜び・照れ・ほっこり）。写真・図解カード・強調テロップ](samples/yukkuri-scenes.jpg)
-
-→ [MP4 をダウンロード（720p・約82秒・音あり・5.2MB）](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri.mp4)
-
 頼み方の例:
 
 > ずんだもんとめたんで、コンビニコーヒーが安い理由を1分半くらいで解説して。最後にチャンネル登録を呼びかけて。
@@ -82,7 +76,7 @@ VOICEVOX の音声は「VOICEVOX:キャラ名」の表記が利用条件。動�
 
 | スキル | できること | 作例 |
 |---|---|---|
-| [yukkuri-video-basics](skills/yukkuri-video-basics/SKILL.md) | 台本から1本作る（霊夢・魔理沙） | [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri.mp4) |
+| [yukkuri-video-basics](skills/yukkuri-video-basics/SKILL.md) | **準備中**（霊夢・魔理沙の声を準備中。いまはずんだもん・四国めたんで `explainer-visuals` / `dialogue-25d` を使う） | — |
 | [dialogue-25d](skills/dialogue-25d/SKILL.md) | ずんだもん×あんこもんの掛け合い。立ち絵が 2.5D で呼吸し、体・しっぽ・頭の飾りが揺れる | ![](samples/dialogue-25d.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/dialogue-25d.mp4) |
 | [explainer-visuals](skills/explainer-visuals/SKILL.md) | 図解カード・写真・章の見出し・強調テロップ | ![](samples/zunda.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/zunda.mp4) |
 | [scene-direction](skills/scene-direction/SKILL.md) | ゲストの途中登場・退場、キャラの立ち位置・大きさ・向き（1人で真ん中・左右の入れ替え）、キャラの動き（跳ぶ・ぴょんぴょん・震える・お辞儀・振り向く・ずっこける・はしゃぐ）、背景のゆっくりした寄り・引き・パン、暗転、章の頭の全画面タイトル（行に書くだけ） | — |
@@ -91,7 +85,7 @@ VOICEVOX の音声は「VOICEVOX:キャラ名」の表記が利用条件。動�
 | [your-images](skills/your-images/SKILL.md) | 自分の画像を行ごとに好きな位置・大きさで出す／背景を差し替える | ![](samples/your-images.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/your-images.mp4) |
 | [batch-production](skills/batch-production/SKILL.md) | 最大20本を1回でまとめて作る | [3本の例（画像）](samples/batch.jpg) |
 | [review-and-fix](skills/review-and-fix/SKILL.md) | 焼く前に共有リンクで見せ、指定の行だけ直す（消費なし） | [共有リンクの画面](samples/review-share.jpg) |
-| [own-character](skills/own-character/SKILL.md) | 自分のキャラ（PSD・PNG）を話者にする。PNG 1枚なら AI が `create_character` で作れる（例: いらすとやの立ち絵を霊夢の声で）。画像生成 AI で作ったキャラも PSD にすれば喋る | ![](samples/own-character.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/own-character.mp4) [PSD の見本](samples/minamo.psd) |
+| [own-character](skills/own-character/SKILL.md) | 自分のキャラ（PSD・PNG）を話者にする。PNG 1枚なら AI が `create_character` で作れる（例: いらすとやの立ち絵をずんだもんの声で）。画像生成 AI で作ったキャラも PSD にすれば喋る | ![](samples/own-character.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/own-character.mp4) [PSD の見本](samples/minamo.psd) |
 | [youtube-upload](skills/youtube-upload/SKILL.md) | 焼いた動画を自分の YouTube へ投稿（既定は非公開） | — |
 
 アカウントの無いまま呼ぶと、会員登録（無料・月の付与なし）の URL 付きで `signup_required` が返る。
@@ -198,7 +192,7 @@ curl -X POST https://app.yukkurigen.com/api/v1/agent/generate \
   -H "Authorization: Bearer $YUKKURIGEN_API_KEY" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: my-first-video-sync" \
-  -d '{"title":"テスト","script":[{"speaker":"reimu","text":"こんにちは"},{"speaker":"marisa","text":"よろしくだぜ"}]}'
+  -d '{"title":"テスト","script":[{"speaker":"zundamon","text":"こんにちはなのだ"},{"speaker":"metan","text":"よろしくお願いしますわ"}]}'
 ```
 
 これは同期の呼び出しで、音声合成とレンダー開始を待ってから返る（台本が長いと数十秒。
@@ -214,7 +208,7 @@ curl -X POST https://app.yukkurigen.com/api/v1/agent/generate \
   -H "Content-Type: application/json" \
   -H "Prefer: respond-async" \
   -H "Idempotency-Key: my-first-video" \
-  -d '{"title":"テスト","script":[{"speaker":"reimu","text":"こんにちは"},{"speaker":"marisa","text":"よろしくだぜ"}]}'
+  -d '{"title":"テスト","script":[{"speaker":"zundamon","text":"こんにちはなのだ"},{"speaker":"metan","text":"よろしくお願いしますわ"}]}'
 ```
 
 `GET /api/v1/jobs/{jobId}` が `succeeded` になったら、`result.renderId` を
@@ -263,7 +257,7 @@ ACE-Step はコード・モデルとも Apache License 2.0 で公開されてい
 
 上げた PNG・WebP の画像1枚から、話者にできる自分のキャラを作るには `POST /api/v1/agent/characters`
 （MCP は `create_character`）。声は `GET /api/v1/voices`（`list_voices`）の `speakerId` か、組み込みキャラと同じ声の
-`voiceOf`（`reimu` など）。返る `characterId` を `speaker` に書く。直すのは `PATCH /api/v1/agent/characters/{characterId}`
+`voiceOf`（`zundamon` など。霊夢・魔理沙の声は準備中で 400 `voice_not_ready`）。返る `characterId` を `speaker` に書く。直すのは `PATCH /api/v1/agent/characters/{characterId}`
 （`update_character`）。PSD の取り込みと削除は画面だけ。クレジット消費なし。
 
 全項目の定義: https://app.yukkurigen.com/openapi.json
@@ -284,7 +278,7 @@ ACE-Step はコード・モデルとも Apache License 2.0 で公開されてい
 | 読みを確かめる（`check_readings`。エンジンが実際に読む音）・読みの辞書（`set_pronunciation`） | 0 | ○ |
 | MP4 本番レンダー | 動画1分につき1（端数切り上げ） | △ クレジットパック（買い切り・無料プランのままでも買える）か有料プラン |
 
-月のクレジットはスタンダード100・プロ300（MP4 なら100分・300分）。クレジットパックは50・150・500（買い切り・期限なし）。402 を受けたら `create_checkout` で決済リンクを出せる
+月のクレジットはスタンダード100・プロ300（MP4 なら100分・300分）。クレジットパックは15・50・150・500（980円・2,500円・6,500円・19,800円。買い切り・期限なし）。402 を受けたら `create_checkout` で決済リンクを出せる
 ——会話を止めずに購入まで進める。
 
 同時に走らせられるレンダーはプランごとに上限がある（無料1 / スタンダード3 /

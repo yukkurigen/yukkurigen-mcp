@@ -7,7 +7,7 @@ description: 複数本のゆっくり・ずんだもん動画を1回の呼び出
 
 `create_yukkuri_videos_batch` に最大20件をまとめて渡す。各件は `create_yukkuri_video` と**まったく同じ形**。
 
-作例（ゆっくり霊夢・魔理沙の3本を1回で）:
+作例（ゆっくり霊夢・魔理沙の3本を1回で。霊夢・魔理沙の声はいま準備中なので、作るならずんだもん・四国めたんで）:
 https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/batch.jpg
 
 ## 手順
@@ -19,8 +19,8 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/batch.jpg
 ```json
 {"idempotencyKeyPrefix":"series-2026-09-26",
  "items":[
-  {"title":"朝の白湯のすすめ","script":[{"speaker":"reimu","text":"朝いちばんに白湯を飲む人が増えているのよ。"}]},
-  {"title":"傘を長持ちさせるコツ","script":[{"speaker":"marisa","text":"傘って、すぐに骨が折れるよな。"}]}
+  {"title":"朝の白湯のすすめ","script":[{"speaker":"zundamon","text":"朝いちばんに白湯を飲む人が増えているのだ。"}]},
+  {"title":"傘を長持ちさせるコツ","script":[{"speaker":"metan","text":"傘って、すぐに骨が折れてしまいますわよね。"}]}
  ]}
 ```
 

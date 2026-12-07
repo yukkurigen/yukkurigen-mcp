@@ -4,6 +4,9 @@
 あなた（AI）が台本を書き、YukkuriGen が音声を合成してレンダーし、動画のURLを返します。
 ユーザーはそれをそのまま投稿できます。
 
+> **霊夢・魔理沙（`reimu` / `marisa`・テンプレート `yukkuri-talk`）は声を準備中のため使えません（400 `voice_not_ready`）。**
+> 話者はずんだもん・四国めたんなど VOICEVOX のキャラ（`zundamon` `metan` `tsumugi` `anko`、テンプレート `tohoku-ahiru-talk`）を使う。
+
 ## 接続
 
 - 発行: ユーザーに `https://app.yukkurigen.com/settings/api-keys` でAPIキーを発行してもらう（コネクタや VS Code から OAuth でつなぐなら不要）。
@@ -79,12 +82,13 @@
 | 自分のキャラに選べる声の一覧 | `list_voices` | `GET /api/v1/voices` |
 | 上げた画像から自分のキャラを作る | `create_character` | `POST /api/v1/agent/characters` |
 | 自分のキャラの名前・声・表情ごとの画像・顔の位置・大きさを直す | `update_character` | `PATCH /api/v1/agent/characters/{characterId}` |
+| ベクターキャラ（身振りで動く立ち絵）の vector.json を置く URL を出す | `create_vector_upload` | `POST /api/v1/agent/characters/vector-uploads` |
 
 `list_projects` / `get_project` / `update_lines` / `insert_lines` /
 `split_line` / `delete_lines` / `generate_audio` / `check_readings` /
 `set_pronunciation` / `list_pronunciations` / `delete_pronunciation` /
 `create_preview_link` / `import_images` / `create_image_upload` / `confirm_image_upload` /
-`upload_image` / `list_voices` / `create_character` / `update_character` / `update_project_settings` は**消費なし**。
+`upload_image` / `list_voices` / `create_character` / `update_character` / `create_vector_upload` / `update_project_settings` は**消費なし**。
 焼く前の確認は共有リンク（`create_preview_link`）だけ。低解像度の MP4 プレビュー（`output:"preview"` /
 `render_mp4` の `preview`）は 2026-09-27 に廃止した（`render_mp4` の `preview` は 410 `preview_removed`、`output:"preview"` は 400 `validation_error`。どちらも課金なし）。
 本番の MP4 は**動画の長さで決まる**: 1分につき1クレジット（端数は切り上げ。30秒でも1、2分10秒なら3）。
@@ -156,6 +160,16 @@ MCP では `generate_audio` と `create_yukkuri_video`（mp4）と
 `create_yukkuri_videos_batch`（下の「大量に作る」）のツールが自動的に
 この非同期パスを使い、jobId を返す。`get_job` ツールで追う（サーバの設定によっては
 ジョブにならず、同期で待ってから結果を返す）。
+
+音声（`generate_audio`）は1行あたり約15秒かかる（10行で2分強）。MCP の `get_job` は走っている音声ジョブに
+「何行中何行・残りの目安」を返すので、**利用者に聞き直してもらわず、15〜30秒おきに呼び直して succeeded を待つ**。
+共有リンク（`create_preview_link`）や `render_mp4` は、音声が揃ってから。
+
+**道具の一覧が古いとき**（2026-11-25）: YukkuriGen が道具を足したり名前を変えたりしたあと、クライアントが
+古い一覧を覚えたまま呼ぶと、`isError` の結果（`structuredContent.code: "tool_list_outdated"`）が返る。
+利用者には「新しい会話を始める。それでも古ければ、Claude は設定 → コネクタの「ツールを再読み込み」
+（無ければつなぎ直す）、ChatGPT はアプリ（プラグイン）の「更新」」と伝える。
+この接続で出していない道具（ChatGPT からの購入の道具など）を呼んだときは `tool_not_available`。
 
 #### 台本→MP4 の一括生成もジョブで受け付ける
 
@@ -296,6 +310,13 @@ YouTube を連携してもらう。
 キャラ2人を左右に大きく（46% より下。4人そろうと横に4人並ぶ）→ 字幕（74〜90%）**。字幕は横長より大きい。
 縦型では素材を `materialBox` で置くなら **y は 16 以上・y+height は 48 以下**が目安（タイトルと顔を避ける）。
 縦型の配置を直すときは `update_template_layout` に `"aspect":"9:16"`（今の値は `list_templates` の `portraitLayout`）。
+**行の知らない項目は断る（2026-10-31）**: `create_yukkuri_video`・`update_lines`・`insert_lines`・`split_line` の行に、
+書き間違い・この版では使えない項目を書くと `400 unsupported_field`（`fields` にどの行のどの項目か・`schemaVersion`）。
+以前は黙って捨てて 200 を返していた。`get_project` が返す読み返し用の項目（`subtitle`・`audioReady`・`audioStale`）は、
+読んだ行をそのまま送り返しても断らない（書いても何も変わらない）。使える項目と版は `list_templates` の
+`capabilities`（`schemaVersion`・`lineFields`・`unsupportedLineFields`）。
+`layout` / `portraitLayout` に `duplicateSlots` が出ていたら、同じ slot のキャラの枠が2つ以上ある壊れた配置（描かれるのも直せるのも1つ目だけ）。
+そのまま直そうとすると `400 duplicate_slot` になるので、`"removeDuplicateSlots":true` を付けて2つ目以降を消してから直す。`copy_template` は複製のときに重なりを外し、外したものを `removedDuplicateSlots` で返す（複製元は変えない）。
 
 ### 見た目の既定はチャンネルに置ける
 
@@ -309,8 +330,8 @@ YouTube を連携してもらう。
 
 1. **キャラを選ぶ**: `list_characters` で `id` と音声エンジンを確認。
    **1本の動画に出せるのは同じ一座のキャラだけ**（立ち絵の系統が違うと画面に出せない）:
-   - ゆっくり（東方）: `reimu`（霊夢）, `marisa`（魔理沙）
    - 東北勢: `zundamon`（ずんだもん）, `metan`（四国めたん）, `tsumugi`（春日部つむぎ）, `anko`（あんこもん）
+   - ゆっくり（東方）: `reimu`（霊夢）, `marisa`（魔理沙）——**声を準備中のため、いまは使えない**（400 `voice_not_ready`。`list_characters` にも出ない）
 
    混ぜると `400 cast_mismatch` を返す（課金なし）。応答の `casts` に一座の一覧が入っている。
 
@@ -324,10 +345,10 @@ YouTube を連携してもらう。
    **テンプレート（見た目）は `list_templates` から選ぶ。** 返った `id` を `templateId` に渡す。
    省略すれば台本の話者から自動で選ぶので、指定は必須ではない。利用者が「いつもの見た目で」と
    言ったら `source: "mine"` から選ぶこと。
-   - **話者のいる動画に使える組み込みは `yukkuri-talk`（reimu・marisa）と `tohoku-ahiru-talk`
-     （東北勢・自作キャラ）だけ。** 組み込みは5種あるが、`line-scroll`（コメント型）・`youtube-bgm`（BGM 用）・
+   - **話者のいる動画に使える組み込みは `tohoku-ahiru-talk`
+     （東北勢・自作キャラ）だけ。**（`yukkuri-talk`〈reimu・marisa〉は声を準備中で 400 `voice_not_ready`。`list_templates` にも出ない） 組み込みは5種あるが、`line-scroll`（コメント型）・`youtube-bgm`（BGM 用）・
      `story-talk`（いらすとや）は立ち絵の一座が違う
-   - `source: "mine"` は、`basedOn` が台本の一座と同じもの（ゆっくりなら `yukkuri-talk`、東北勢なら
+   - `source: "mine"` は、`basedOn` が台本の一座と同じもの（東北勢なら
      `tohoku-ahiru-talk`）を選ぶ。`basedOn` の無い（白紙から作った）テンプレートは立ち絵の検査ができない
    - **見た目を変える画面は無い（テンプレートエディタは 2026-10-14 に廃止）。** 位置（キャラ・字幕・素材の枠）も、
      字幕の色・大きさなどの見た目も、利用者に頼まれたらあなたが直す（下）。直すこと自体にクレジットはかからない
@@ -338,8 +359,11 @@ YouTube を連携してもらう。
    なっていて、自作テンプレートを指定しても `line-scroll`（スポーツ反応集）で
    焼かれていた。
 
-   チャンネル（テーマ・想定視聴者・既定の指示）を使うなら `list_channels` で
-   `id` を取り、`channelId` に渡す。**見た目の優先順は「指定した `templateId`（組み込みでも自作でも）＞
+   チャンネルを使うなら `list_channels` で `id` を取り、`channelId` に渡す。
+   **`list_channels` の `guidelines`（チャンネルの方針。利用者が決めた台本の決まり。例:「最初の2行で結論を言う」）が
+   空でなければ、そのチャンネルの台本を書く・直すときは必ず従う。** 方針は利用者が画面で書く
+   （`PUT /api/v1/channels/{id}/guidelines` でも書ける。最大20個・1つ200字・合計2,000字）。
+   **見た目の優先順は「指定した `templateId`（組み込みでも自作でも）＞
    チャンネルのテンプレート＞台本の話者から自動」。** `list_channels` の `templateId` が、そのチャンネルで
    指定なしのときに当たるテンプレート。
 
@@ -357,6 +381,9 @@ YouTube を連携してもらう。
       キャラを上げる（今 y:4 なら）`{"characters":[{"slot":"left1","y":-2}]}`。
       東北の立ち絵の枠は画面の下にはみ出している（`y+height>100`）——腰から下を切るための仕様なので、画面に収めようとしないこと（収めるとキャラが小さくなる）。
       **キャラを常に定位置に固定したいとき**は `{"keepCharactersInPlace":true}` を渡す（全画面素材と card 行だけの動画向け）。今の値は `layout.keepCharactersInPlace`。
+      **1人だけのカットでキャラを真ん中に立たせたいとき**は `{"centerSolo":true}`（2026-10-31）。舞台に1人だけで素材・図解カードの無い行は、
+      そのキャラを画面の真ん中（`x` 50）に立たせる。大きさ・向きは変えない（承認したサイズのまま位置だけ）。行の `stage` に `x` を書いたキャラは
+      書いた位置のまま。2人目が出たら枠の位置へ歩いて戻る（`hardCut` の行では一瞬で）。今の値は `layout.centerSolo`。
    4. 作った動画に当てるなら `set_project_template`、これから作るなら `create_yukkuri_video` の `templateId`
    5. `create_preview_link` の共有リンクで見て、良ければ焼く
 
@@ -387,7 +414,7 @@ YouTube を連携してもらう。
    応答の `notes` に、今の組み合わせで効かない項目が書かれる。
 
    直せる項目（`update_template_style`）:
-   - `subtitle`: `look`・`fontSize`（px、横長 1920 幅で。24〜160。`null` で既定）・`color`・`fontWeight`（400/700/900）・
+   - `subtitle`: `look`・`fontSize`（px、横長 1920 幅で。24〜160。`null` で既定）・`color`・`fontWeight`（400/500/700/800/900）・
      `outlineColor`・`outlineWidth`・`backgroundColor`（`null` で話者の色の半透明）・`backgroundPadding`・`backgroundBorderRadius`・
      `textAlign`・`letterSpacing`・`lineHeight`・`speakerName`（`none` / `inline` / `above` / `badge`）。
      色は `#rrggbb`・`#rrggbbaa`・`rgb()`・`rgba()`
@@ -398,10 +425,34 @@ YouTube を連携してもらう。
      `background`（`imageUrl` / `videoUrl`。プロジェクト・行に背景が無いときの既定。`null` で外す）・`name`
 
    `yukkuri-talk` を元にしたものは `camera`・`flip` を描かない（寄りは固定）。`yukkuri-talk` / `tohoku-ahiru-talk` を元にしたものは
-   字幕の影・アニメーション・単色の背景を描かない。それ以外（ほかの組み込みの複製）は `look` を使わず書式をそのまま描く。
+   字幕の影（`shadowColor`・`shadowBlur`。`tohoku-ahiru-talk` は下の `textShadow`）・アニメーション・単色の背景を描かない。それ以外（ほかの組み込みの複製）は `look` を使わず書式をそのまま描く。
    どれも `style.unsupported` に出ている。字幕の大きさは `render_mp4` の `fontSize` とプロジェクトの `fontSize` が
    テンプレートより優先される（**リクエスト > プロジェクト > テンプレート > チャンネル**）。
-   書体（フォント）は選べない（描く側にフォントを読み込んでいないため）。
+
+   **書体・袋文字・影・箱の固定・話者ごとの色（`tohoku-ahiru-talk` を元にしたものだけ。2026-11-10）**。`subtitle` に書く:
+   - `fontFamily`: 字幕の書体（Google Fonts。台詞の箱・心の声の箱にも効く。`null` で外す）。
+     `noto-sans-jp`（角ゴシック。源ノ角ゴシックと同じ書体で、900 が Black / Heavy）・`m-plus-rounded-1c`（丸ゴシック。800 が ExtraBold、900 が Black）・
+     `zen-maru-gothic`（やわらかい丸ゴシック）・`kosugi-maru`・`mochiy-pop-one`（丸くて太いポップ体）・`hachi-maru-pop`・
+     `dela-gothic-one`（極太の角ゴシック）・`rocknroll-one`・`m-plus-1p`・`zen-kaku-gothic-new`・`noto-serif-jp`（明朝体）。
+     太さは `fontWeight` で、書体が持たない太さは一番近い太さで描く（`kosugi-maru` などは太さが1つだけ）。
+     **手持ちのフォントファイルは使えない**（この一覧から選ぶ）
+   - `strokes`: **袋文字**。内側から順に `{color, width}` を最大3枚。`width` は**見えるフチの太さ**（px、横長 1920 幅で。0〜30）。
+     `color` に `"speaker"` と書くと話している人の色。書くと `outlineColor`・`outlineWidth` と描き方（`look`）のフチの代わりになる。
+     `bold` でも効く（`frame` では効かない）。`null` で外す
+   - `textShadow`: 文字の影 `{color, blur?, offsetX?, offsetY?}`（px。フチの外側ごと落とす。書くと描き方の既定の影の代わり）。`null` で外す
+   - `boxSize: "fixed"`: 箱を**字幕の枠いっぱいに敷く**（文字の長さで伸び縮みしない）。枠の位置と大きさは `update_template_layout` の
+     `subtitle`（画面の %）で決める。`"fit"`（既定）は文字に合わせる
+   - `backgroundPaddingSides`: 箱の内側の余白を `{top, right, bottom, left}`（px。書かない辺は `backgroundPadding`）。`null` で外す
+   - `boxBorderWidth`: 箱の線の太さ（0〜8 px。**0 で線を消す**。`null` で既定の細い白30%の線）・`boxBorderColor`: 線の色
+   - `speakerStyles`: **話者ごとの字幕の書式**。キャラ id → `{color?, backgroundColor?, strokes?}`（`strokes` はテンプレートの `strokes` の代わり）。
+     ナレーションの枠（通常の字幕）に効くので、**立ち絵が出ていない話者の行にも効く**。渡した id だけ置き換え、`null` の id は外す。
+     台詞の箱（`caption.role:"dialogue"`）の枠の色は `captionSkins` の `speakerColors`
+
+   例: 黒い箱を固定して丸い極太に白・黒の袋文字、ずんだもんだけ緑のフチ（箱の位置は先に `update_template_layout` の `subtitle` で決める）:
+   `{"subtitle":{"look":"box","fontFamily":"m-plus-rounded-1c","fontWeight":900,"color":"#ffffff","backgroundColor":"#000000",`
+   `"boxSize":"fixed","backgroundPaddingSides":{"top":24,"bottom":24,"left":48,"right":48},"boxBorderWidth":0,"backgroundBorderRadius":0,`
+   `"strokes":[{"color":"#000000","width":4},{"color":"#ffffff","width":3}],"textShadow":{"color":"rgba(0,0,0,0.6)","blur":6,"offsetY":3},`
+   `"speakerStyles":{"zundamon":{"strokes":[{"color":"#000000","width":4},{"color":"#22c55e","width":3}]}}}}`
 
    **返るのは MP4。** こちらで音声を合成してから本番レンダーを開始し、
    `renderId` を返す（動画1分につき1クレジット・有料プランかパックで買ったクレジット）。焼く前に見せたいなら `output:"draft"` で作り、
@@ -431,7 +482,7 @@ YouTube を連携してもらう。
    画像は枠に収まる大きさで、枠の上端・左右中央に出る（縦横比は保つ）。photo・card の画像にも効く。
    ```json
    {"title":"写真の置き方","script":[
-    {"speaker":"reimu","text":"この写真を見て。","materialImageUrl":"https://example.com/a.jpg",
+    {"speaker":"zundamon","text":"この写真を見てほしいのだ。","materialImageUrl":"https://example.com/a.jpg",
      "materialBox":{"x":35,"y":8,"width":30,"height":35}}]}
    ```
    - 横長で**顔にかからないのは x が 20〜83% の間**（左右のキャラの顔はその外側）。字幕は下の約15%。
@@ -457,6 +508,88 @@ YouTube を連携してもらう。
      手順・理由・比較・数字など、図にすると分かりやすい所に（目安: 7行に1枚、最大6枚）。
      `style` は `list`（箇条書き）/ `steps`（番号付きの手順）/ `point`（要点・数字を1つ大きく、項目1つ）。
      `span` 行ぶん出る（既定3、次のカードの手前まで）。項目は台本にある事実だけ、短い体言止めで。
+
+     **新しいスタイル（2026-10-31）**:
+
+     - **`chat`** — SNS 風吹き出し（給与明細・LINEの会話・ DM のキャプチャなど）。
+       `items` は `"名前: 本文"` または `"名前：本文"` の形（最大6件、1件60文字まで）。
+       異なる送信者を交互に左右に並べる。
+       ```jsonc
+       // 行の card フィールドの値（partial object）
+       {"title":"上司とのやりとり","style":"chat","span":3,"items":[
+         "上司: 明日の朝イチで頼む",
+         "私: 了解です！",
+         "上司: 資料も忘れずに"
+       ]}
+       ```
+
+     - **`table`** — 2列の比較表（価格比較・スペック表・給与明細・収支表など）。
+       `items` は `"項目｜値"` の形（`｜` のほかに `|` `：` `:` も区切りに使える）。
+       最大8件、1件40文字まで。値（右列）は右揃えの等幅フォントで表示。
+       ```jsonc
+       // 行の card フィールドの値（partial object）
+       {"title":"月の収支","style":"table","span":2,"items":[
+         "給与｜220,000円",
+         "家賃｜65,000円",
+         "食費｜35,000円",
+         "手元｜120,000円"
+       ]}
+       ```
+
+     **共通オプション**（`list`/`steps`/`point`/`chat`/`table` すべてに使える）:
+     - `badge`: カード右上の小さなバッジ（8文字以内。例: `"最新"` `"注意"` `"出典"`）
+     - `imageUrl`: カードの中（タイトルの下・項目の上）に出す画像 URL（`https` のみ）
+     - `theme`: `"dark"`（既定・濃紺）/ `"light"`（クリーム系。明るい背景の動画向け）
+     - `textScale`: 文字の大きさ倍率（0.7〜1.4。既定1。項目が多い/長いときは 0.8 を試す）
+     ```jsonc
+     // 行の card フィールドの値（partial object）
+     {"title":"比較表","style":"table","theme":"light","textScale":0.9,
+      "badge":"最新","items":["A社｜月額980円","B社｜月額1,480円","当社｜月額680円"]}
+     ```
+
+   - `materialStyle`: **素材画像の表示スタイル**（任意。`materialImageUrl`・`photo`・`card` の `imageUrl` に効く）。
+     行ごとに書く。省略すると従来の表示（変化なし）。
+     - `fit`: `"contain"`（既定・縦横比を保ってはみ出さない）/ `"cover"`（枠を埋めてクロップ）
+     - `radius`: 角の丸み（0〜48px。例: `24` で円形近く）
+     - `borderColor`・`borderWidth`: 枠線の色と太さ（0〜12px）
+     - `opacity`: 透明度（0.1〜1.0）
+     - `padding`・`background`: 画像と枠の余白（0〜40px）と余白の背景色
+     - `layer`: `"front"`（既定・キャラの前）/ `"behind"`（キャラの後ろに半透明で置く）
+     ```jsonc
+     // script の1行（partial object）
+     {"speaker":"zundamon","text":"このスクショを見て","materialImageUrl":"https://…",
+      "materialBox":{"x":20,"y":5,"width":60,"height":55},
+      "materialStyle":{"radius":12,"borderColor":"#fff","borderWidth":3}}
+     ```
+     キャラの後ろに大きく薄く置く例:
+     ```jsonc
+     // script の1行（partial object）
+     {"speaker":"zundamon","text":"背景のように","materialImageUrl":"https://…",
+      "materialBox":{"x":0,"y":0,"width":100,"height":100},
+      "materialStyle":{"layer":"behind","opacity":0.4,"fit":"cover"}}
+     ```
+   - `material`: **資料の配置区間**（任意。2026-10-31。`tohoku-ahiru-talk` とその複製だけ。ほかは `400 unsupported_field`）。
+     `{"id":"比較表","anchor"?:"screen"|"scene","protect"?:[{x,y,width,height}]}`。**同じ `id` を書いた続いた行**を1つの区間にし、
+     話者が変わっても資料の位置・大きさ・重なり順を止める（切り返しのたびに左右へ入れ替えない・フェードし直さない）。
+     - 位置・大きさ（`materialBox`）・見た目と前後（`materialStyle`）・`anchor`・`protect` は**区間の最初の行**で決まる。
+       2行目以降に違う値を書いても使わない（`get_project` の `materialWarnings` に `{index, fields}` で出る）
+     - 2行目以降は `materialImageUrl` を省けば同じ画像のまま、書けば**枠を保ったまま画像だけ**差し替える
+       （強調する数字・項目だけを変えた画像へ）。新しい構図にするなら新しい `id`（`id` が変わった行・`material` の無い行で区間は終わる）
+     - `anchor`: `screen`（既定）＝画面に固定。話者へのカメラの寄り（`cameraMode:"dynamic"`・行の `camera`）でも動かない。
+       `scene`＝場面の一部としてカメラと一緒に寄る（資料へ寄る演出をするとき）。人物に付いて動かす指定は無い
+     - `protect`: 字幕の箱（台詞の `dialogue`・心の声の `thought`）がよける範囲（画面の %。8つまで）。資料の要点・人物の手など。
+       **キャラは動かさない**——重ならないよう `stage` の `x`・`scale` で置く
+     - 置き方の例: 資料を片側に固定して人物は反対側（`materialBox` を片側・`stage` の `x` を反対側）/ 図・表を人物の後ろ
+       （`materialStyle.layer:"behind"`。文字・数値・凡例が隠れる所に人物を立たせない）/ 資料を全面に出し人物は隅か出さない
+       （`materialBox` 全面・`stage` で人物を隅か空に）。描く順は背景→資料（behind）→人物→資料（front）→字幕
+     ```jsonc
+     // script の3行（同じ表を出したまま、ずんだもん→担当者→ずんだもん）
+     {"speaker":"zundamon","text":"この表を見るのだ","materialImageUrl":"https://…/table.png",
+      "materialBox":{"x":4,"y":6,"width":56,"height":62},"material":{"id":"cmp","protect":[{"x":4,"y":6,"width":56,"height":20}]},
+      "stage":[{"id":"zundamon","x":78}]},
+     {"speaker":"<自作キャラの id>","text":"右の列が今回の数字です","material":{"id":"cmp"}},
+     {"speaker":"zundamon","text":"三割も違うのだ","material":{"id":"cmp"},"materialImageUrl":"https://…/table-highlight.png"}
+     ```
    - `photo`: その行に添える**写真の英語の検索語**（1〜3個）。話に出てくる具体的でありふれた物・場所を、
      具体的なものから順に、最後は1語で（例 `["coffee cup", "coffee"]`、`["alarm clock", "clock"]`）。
      題名に全部の語が入った写真だけ使うので、抽象語（taste, morning 等）は写真にならない。
@@ -556,8 +689,8 @@ YouTube を連携してもらう。
      - `x`: キャラの**横の中心**（画面の幅に対する %、0〜100。50 が真ん中）。枠の既定の中心は `tohoku-ahiru-talk` の横長が
        左から およそ 16・43・57・82、縦型が 25・40・60・75、`yukkuri-talk` の横長が 17・83
      - `y`: 枠の位置から**下へずらす量**（画面の高さに対する %、-50〜50。マイナスで上へ。既定 0）
-     - `scale`: 枠に対する**大きさ**（0.5〜2。既定 1）。`tohoku-ahiru-talk` と自作テンプレートは**頭の高さを保ったまま**
-       大きく・小さくなり、`yukkuri-talk` は下端を保つ。奥に小さく立たせるなら `y` も足して下げる（例 `scale:0.75, y:10`）
+     - `scale`: 枠に対する**大きさ**（0.35〜2。既定 1）。`tohoku-ahiru-talk` と自作テンプレートは**頭の高さを保ったまま**
+       大きく・小さくなり、`yukkuri-talk` は下端を保つ。奥に小さく立たせるなら `y` も足して下げる（例 `scale:0.75, y:10`。`tohoku-ahiru-talk` の横長で `scale:0.35` なら `y:38` で足元が字幕のすぐ上）
      - `facing`: **顔の向き**（`"left"` / `"right"`）。省くと、`x` を書いたときは画面の中央の方を向く（`x` が 45 未満なら右、
        55 を超えたら左、その間は枠の向き）。`x` も無ければ枠の向き。自作キャラは元の絵が左向きとして扱うので、
        逆を向いたら `facing` を反対に書く
@@ -578,9 +711,13 @@ YouTube を連携してもらう。
      かけて最大8%動く（8秒より短い場面では小さく）。背景を差し替えた行・動きを替えた行から頭から動く。
      画像の背景だけに効く（動画の背景は動かない）。`cameraMode:"dynamic"` の寄りとは別物で、重ねて使える。
    - `transition`: その行での**場面転換の見せ方**（その行だけ）。`dissolve`（既定・前の背景から 0.6 秒で溶かす）/
-     `fadeBlack`（暗転。行の頭の前後 0.4 秒ずつで黒に落ちて戻る。字幕・キャラも含む画面全体）/ `cut`（一瞬で切り替え）。
+     `fadeBlack`（暗転。行の頭の前後 0.4 秒ずつで黒に落ちて戻る。字幕・キャラも含む画面全体）/ `cut`（**背景だけ**を一瞬で切り替え）/
+     `hardCut`（2026-10-31。**背景・キャラの出入りと立ち位置・素材・図解カード・カメラの寄りを全部**、行の頭で一瞬で切り替える）。
+     `cut` ではキャラの出入り・立ち位置の移動・素材・カードは従来どおり短くフェード／移動するので、人物や資料まで
+     切り替えて二重に見えるつなぎを出したくないときは `hardCut` を書く。
      `dissolve`・`cut` は、その行で `backgroundImageUrl` か `backgroundMotion` が変わるときだけ効く。
-     **`fadeBlack` は背景を変えない行でも暗転する**（時間が飛ぶ所・話題をはっきり区切る所に）。
+     **`fadeBlack` は背景を変えない行でも暗転する**（時間が飛ぶ所・話題をはっきり区切る所に）。`hardCut` も背景を変えない行で、
+     その行で変わるもの（舞台・立ち位置・素材・カード・カメラ）を一瞬で切り替える。
    - `eyecatch`: その行の前に挟む**全画面の章タイトル**。`"今夜からできる対策"` か
      `{ "title": "後半", "subtitle": "対策編" }`（見出し30文字・小見出し40文字まで。見出しは12文字以内が読みやすい）。
      背景を暗くぼかしてキャラを消し、大きな見出しを 1.8 秒出す（横長・縦型とも）。**その行の音声の前に 1.8 秒の
@@ -617,6 +754,60 @@ YouTube を連携してもらう。
    アイキャッチの長さ（1.8秒）と見た目、暗転の長さは変えられない。背景の動きは動画の背景には掛からない。
    `story-talk`（いらすとや）は話者だけを出すテンプレートなので `stage` は効かない（背景の動き・場面転換・
    アイキャッチは効く）。
+
+   **字幕の出し方（任意）: 行の `caption`（2026-10-31）。** 利用者が「ナレーションと台詞を分けて」「台詞は話している
+   キャラの下に出して」と言ったら、行に `caption` を書く。書かなければ以前と同じ字幕のまま（1画素も変わらない）。
+   **描くのは `tohoku-ahiru-talk` とその複製だけ**（ほかのテンプレートの動画で書くと `400 unsupported_field`。
+   書けるかは `list_templates` の `capabilities.lineFields` に `caption` があるかで分かる）。
+   - `role`: `narration`（画面の下の字幕枠＝従来の字幕）/ `dialogue`（**話者の下（胴の下のほう）に短い箱**。
+     話者の色の細い枠で、カメラの寄り・`stage` の立ち位置・4人の並びに付いて動く）/ `thought`（2026-10-31。**心の声の見た目**:
+     括弧（）＋淡い地色の短い箱を、字幕枠の高さの真ん中・左右の真ん中に出す。話者の札は出さない。見た目はテンプレートの
+     `captionSkins` の `skinId`→`"thought"` を重ねて変えられる）。**口を閉じるかは `speechMode` で別に書く**（下）
+   - `anchor`: 省くと `role` から（`narration`・`thought`→`screen-bottom`・`dialogue`→`speaker-lower`）。食い違えば 400
+   - `speakerId`: 箱を付けるキャラ（省くとその行の話者。台本の話者だけ。それ以外は `400 validation_error`・`invalidCaption`）
+   - `maxLines`: 台詞の箱の行数の上限（1〜4、既定 2）。入らなければ字を 75% まで縮め、それでも入らなければナレーションの枠に出す
+   - `safeAreaProfile`: `youtube-landscape`（横長の既定）/ `youtube-shorts`（縦型の既定。上 14%・右 12%・下 20% の
+     YouTube の操作・タイトルの欄を避ける。縦型ではナレーションの枠もこの中へ収める）
+   - `skinId`: 台詞の箱の見た目の名前（テンプレートの `captionSkins`。下）。省くと `"default"`、それも無ければ字幕の色と箱の色
+   - `boxOverride`: `{x, y, width, height}`（画面の %）。話者に付けず、書いた枠（の下端にそろえて）に出す
+
+   **台詞の箱を出せない行は、黙って別の話者に付けず、ナレーションの枠に出る**: 話者が声だけ（`offstage`・`voiceOnly`）・
+   カメラの寄りで顔が画面の外・顔（顎）の下に箱が入らない・ほかの話者の顔や素材にかかる・資料の `protect` にかかる・`maxLines` に入らない
+   （心の声の箱は `protect` にかかればその上へよけ、入らなければナレーションの枠）。
+   行を見るだけで分かるもの（声だけ・長すぎ）は `get_project` の `captionWarnings` に `{index, reason}` で出る
+   （長すぎなら `split_line` で分けるか `maxLines` を増やす）。カメラ・素材で決まるものは共有リンクで確かめる。
+   字幕の文・読み（`reading`）・音声・尺は変わらない（改行・話者の切り替えを読点や無音にしない）。
+
+   **値の決め方（上が優先）**: 行の `caption` → プロジェクトの `captionDefaults`（`create_yukkuri_video` の本文・
+   `update_project_settings`。`role`・`anchor`・`skinId`・`maxLines`・`safeAreaProfile`）→ テンプレート
+   （台詞の箱の見た目は `captionSkins`、ナレーションの枠は字幕のレイヤー）→ 既定。たとえば
+   `"captionDefaults":{"role":"dialogue"}` なら `caption` を書かない行も話者の下の箱になり、ナレーションの行だけ
+   `"caption":{"role":"narration"}` と書けばよい。`update_lines` の `caption: null` で行の指定を外す。
+
+   台詞の箱の見た目はテンプレートに名前を付けて置く（`update_template_style` の `captionSkins`。自分のテンプレートだけ）:
+   `{"captionSkins":{"default":{"backgroundColor":"#f5efdf","color":"#172b25","borderColor":"speaker","borderWidth":3,"borderRadius":16}}}`。
+   項目は `backgroundColor`・`color`・`borderColor`（`"speaker"` で話者の色。既定）・`borderWidth` 0〜8・`borderRadius` 0〜48・
+   `fontScale` 0.5〜1.2（字幕に対する倍率。既定 0.9）・`fontWeight`・`padding`・`speakerName`（`none` / `badge`）・
+   `speakerColors`（話者ごとの枠の色。`{"zundamon":"#22c55e","metan":"#f472b6"}`。`borderColor` が `speaker`・省略のとき、キャラの色より優先）・
+   `quote`（字幕を括弧で囲む。`paren`（）/ `corner`「」/ `double-corner`『』/ `none`。字幕の文字だけで読み・音声は変えない。
+   `thought` の既定は `paren`、ほかは `none`）。null でその名前を消す。白地・黒太字・話者の色の細枠・札なしの台詞の箱の例:
+   `{"captionSkins":{"default":{"backgroundColor":"#ffffff","color":"#111111","fontWeight":900,"borderColor":"speaker","borderWidth":3,"speakerName":"none","speakerColors":{"zundamon":"#22c55e","metan":"#f472b6"}}}}`。
+
+   ```json
+   {"captionDefaults":{"role":"dialogue"},"script":[
+     {"speaker":"zundamon","text":"ある日の放課後、二人は図書室にいた。","caption":{"role":"narration"}},
+     {"speaker":"zundamon","text":"この本、ぜんぶ読むのだ！"},
+     {"speaker":"anko","text":"えっ、三百ページもあるよ？"},
+     {"speaker":"zundamon","text":"そして一週間がたった。","caption":{"role":"narration"}}
+   ]}
+   ```
+
+   **話し方と口パク（任意）: 行の `speechMode`・`lipSync`（2026-10-31）。** `speechMode` は `spoken`（声に出す・既定）/
+   `thought`（心の声）/ `narration`（語り）。**`thought`・`narration` の行は話者の口を動かさない**（音声・字幕は普段どおり。組み込み・PSD・
+   画像のどのキャラでも）。`lipSync: false` は話し方とは別に、その行の口パクだけを止める。どちらもその行だけ（引き継がない）。
+   字幕の出し方（`caption.role`）とは別に決める——字幕の見た目から心の声かどうかは推し量らないので、心の声の行には `speechMode` を必ず書く
+   （心の声の見た目にするなら `"caption":{"role":"thought"}` も書く。`speechMode:"thought"` だけでは字幕の見た目は変わらない）。
+   聞き手（その行の話者でないキャラ）・無音・行の間は、もともと口を動かさない。
 
    **声だけの話者（任意）: 動画の `voiceOnly`・行の `offstage`。** 利用者が「ナレーターは画面に出さないで」
    「電話の向こうの声にして」「画面の外から声だけ」と言ったら、テンプレートではなくこの2つを書く。
@@ -750,7 +941,7 @@ YouTube を連携してもらう。
    自動で上書き・付け直しされることはない。
 5. **生成する**: `create_yukkuri_video`（または `POST /agent/generate`）に `{ title, backgroundImageUrl, script }` を渡す。
    既定で MP4 を焼く。試すだけなら `output: "draft"` で作って `create_preview_link`（0クレジット・全編・音つき）。
-   MCP の応答には `editorUrl`（画面で台本を開く URL）が入る。下書き（`output: "draft"`）を作ったら、利用者にこの URL を伝えること——画面の一覧から探すより早い。
+   MCP の応答には `editorUrl`（動画のプレビュー・チャット修正・MP4 書き出しができる画面の URL）が入る。下書き（`output: "draft"`）を作ったら、利用者にこの URL を伝えること——画面の一覧から探すより早い。
 6. **受け取る**: `renderId` が返るので `get_render` でポーリングする
    （`jobId` が返ったときは、`get_job` が `succeeded` になってから `result.renderId` を使う）。
    **完了の判定は `done === true` かつ `outputFile` が非空**（下の「レンダーの成否判定」）。
@@ -820,7 +1011,7 @@ YouTube を連携してもらう。
      そのまま字幕に出る。
    - 字幕・共有リンク・MP4 には親文字だけが出る。`get_project` は `text` をルビのまま返し、`subtitle` に字幕の文を添える。
 2. **辞書（すべての動画の、その語すべて）**: `set_pronunciation { word, reading, note? }`。
-   - 自分のすべてのプロジェクト・VOICEVOX と AquesTalk の両方で、**これから作る音声**に効く。長い語から先に当たる。
+   - 自分のすべてのプロジェクト・VOICEVOX と Irodori の両方で、**これから作る音声**に効く。長い語から先に当たる。
      ルビの中と、`reading` を書いた行には当たらない。
    - `word` は30文字まで（空白・改行・`《》｜` 不可。ひらがなだけの語は不可）。`reading` はひらがな・カタカナ・`ー` だけ（60文字まで）。
      1人500語まで（越えると `409 dictionary_full`）。一覧は `list_pronunciations`、消すのは `delete_pronunciation`。
@@ -831,7 +1022,7 @@ YouTube を連携してもらう。
      `render_mp4` はこの行を止めない（前の読みのまま焼ける）ので、焼く前に作り直すこと。
 3. **reading（行全体）**: その行の読みをかなで全部書く。ルビで足りないときだけ。その行は辞書もルビも効かず、書いた読みをそのまま読む。
 
-AquesTalk（ゆっくりの声）の `kana` は、エンジンの更新が済むまで `null`（`note` つき）になることがある。そのときは
+Irodori（ゆっくりの声。いまは準備中）は読みを返さないので、`kana` は常に `null`（`note` つき）。読み違いが心配なら
 `spokenText` に漢字が残る行を、ルビか辞書で読みを書いておくと確実。
 
 ## 声の速さ・高さ（行の `voice` / 動画全体の `voicePlaybackRate`）
@@ -845,8 +1036,9 @@ AquesTalk（ゆっくりの声）の `kana` は、エンジンの更新が済む
    `update_lines` では渡した値に置き換え（書かなかった項目は標準）、`null` で外す。`split_line` は全パーツが引き継ぐ。
    範囲の外・知らない項目・空の `{}` は 400 `validation_error`。`get_project` は行の `voice` を返す。
    - 高さは、表情などで自動で付く小さな上下（±0.03。前からの規則）に足され、合わせて ±0.15 で止まる。
-   - AquesTalk（ゆっくりの声）は同じ `pitch` でも変化が大きめ（0.03 ごとに AquesTalk の高さ 100 に対して ±10）。速さは
-     AquesTalk の話速に掛ける。
+   - Irodori（ゆっくりの声。いまは準備中）は高さを変えられない（`pitch` は効かない）。速さは効く。
+     そのかわり行の `emotion` で読み方が変わる（`angry` は語気を荒げて、`sad` は沈んで、`surprise` は声を上げて…）。
+     声そのもの（話し手）は変わらない。`explaining` と表情なしは、その声のふだんの話し方。
    - 使いどころ: 驚き・興奮の早口 `{"speed":1.3,"pitch":0.05}` / 落ち込み・ささやき `{"speed":0.85,"pitch":-0.04}` /
      ゆっくり言い切る決めゼリフ `{"speed":0.8}`。毎行には書かない（目安: 10行に1〜2行）。
 2. **自作キャラの既定**（`create_character` / `update_character` の `voice`。同じ形）: そのキャラの全行に効く。
@@ -886,9 +1078,9 @@ curl -X POST https://app.yukkurigen.com/api/v1/agent/generate \
     "title": "身近な熱力学のはなし",
     "backgroundImageUrl": "https://example.com/bg.jpg",
     "script": [
-      { "speaker": "reimu",  "text": "今日は熱力学第二法則を解説するわ" },
-      { "speaker": "marisa", "text": "エントロピーってやつだな" },
-      { "speaker": "reimu",  "text": "そう。散らかった部屋が勝手に片付かないのと同じ理屈よ", "cameraMode": "dynamic" }
+      { "speaker": "zundamon", "text": "今日は熱力学第二法則を解説するのだ" },
+      { "speaker": "metan",    "text": "エントロピーのお話ですわね" },
+      { "speaker": "zundamon", "text": "そうなのだ。散らかった部屋が勝手に片付かないのと同じ理屈なのだ", "cameraMode": "dynamic" }
     ]
   }'
 ```
@@ -1021,6 +1213,8 @@ ACE-Step（AI の作曲エンジン）で1曲作り、**利用者の BGM 素材�
 - `code: "cast_mismatch"`（400）: 一座をまたぐ話者、またはテンプレートで描けない話者。声は出るが画面に
   映らない動画になるため、**課金せずに**中断する。作るとき（`create_yukkuri_video`）・テンプレートを替えるとき
   （`set_project_template`）・話者を変えるとき（`update_lines`）に確かめる。`undrawableSpeakers` と `casts` を見て揃える。
+- `code: "voice_not_ready"`（400）: 霊夢・魔理沙など Irodori の声（`reimu`・`marisa`・声 1001〜1018・テンプレート `yukkuri-talk`）は
+  いま準備中で使えない。**課金せずに**断る。ずんだもん・四国めたんなど VOICEVOX のキャラ（`tohoku-ahiru-talk`）に替えて呼び直す。
 - 台本を直すとき（`update_lines`）: `code: "line_not_found"`（404、その行番号が無い
   ——`get_project` で今の行番号を取り直す）、`code: "duplicate_index"`（400、同じ
   行番号を2回指定した——1回にまとめる）、`code: "unknown_speaker"`（400、知らない
@@ -1030,6 +1224,13 @@ ACE-Step（AI の作曲エンジン）で1曲作り、**利用者の BGM 素材�
 - MP4 を出すとき（`render_mp4`）: `code: "missing_audio"`（409）。音声が無い行が
   あるため**課金せずに**止めた。`missingAudioLines` の行を `generate_audio` で
   作ってから、もう一度 `render_mp4` を呼ぶ。
+- 同じプロジェクトの同じプラットフォームのレンダーがすでに進行中:
+  `code: "render_in_progress"`（409）。**課金されない。** `renderId` が返るので
+  `get_render` で完了を待ってから次を出す。スタックしていると判断した場合（30分
+  以上 `processing` のまま）は `force: true` を渡すと上書きして開始できる。
+- 冪等キーを別のプロジェクト・別の本文で再利用した: `code: "idempotency_key_reused"`（422）。
+  **課金されない。** 新しい鍵を使うこと（元の呼び出しが処理されている可能性があるので
+  `get_render` で確認してから）。
 - 同時に走らせすぎ: `code: "too_many_concurrent_renders"`（429）。**課金されない。**
   同時に実行できるレンダーはプランごとに上限がある（無料1 / スタンダード3 / プロ10）。
   `running` と `limit` と `retryAfter` が返るので、進行中のものが終わってから投げ直す。
@@ -1037,6 +1238,17 @@ ACE-Step（AI の作曲エンジン）で1曲作り、**利用者の BGM 素材�
 - コールバックを頼んだのに受け付けられないとき: `code: "callback_unavailable"`（503）。
   **課金されない。** `callbackUrl` を外して投げ直し、`get_render` のポーリングで
   完了を待つこと（通知が使えないだけで、レンダー自体は普通に走る）。
+- `ai_script_unavailable` / `ai_script_user_daily_limit`: 画面の「テーマから作る」（`POST /api/v1/ai/script`。サーバが台本を書く、AI を契約していない人向け）だけが返すコード。
+  **AI（あなた）からは使わない**——API キーでは 403 になる。台本はあなたが書いて `create_yukkuri_video` に渡す（台本代はかからない）
+- `ai_revise_unavailable` / `ai_revise_user_daily_limit` / `ai_revise_too_long` / `ai_revise_failed`: 画面の「チャットで直す」（`POST /api/v1/projects/{projectId}/ai-revise`）が返すコード。
+  idtoken（画面ログイン）のみ対応——API キーでは 403。1回の依頼1クレジット（2027-01-01 から。それまでは無料。直せなかったら返す。足りなければ 402 `insufficient_credits`）。`ai_revise_user_daily_limit` は1日の修正回数の上限（429）、`ai_revise_too_long` は台本が長すぎて1回の依頼の原価の上限に収まらない（422）、`ai_revise_failed` は Claude の呼び出しに失敗（502）。
+- `ai_bulk_unavailable` / `not_ready`: 画面の「まとめて直す」（`POST /api/v1/ai/bulk-revise`・`…/{jobId}/apply`。選んだ動画をサーバの AI が一度に直す）が返すコード。
+  API キーでは 403——AI（あなた）は使わない。複数の動画を直すときは、あなたが動画ごとに `update_lines` などで直す
+- `account_daily_limit` / `conflict`: 画面の「自動運用」（`GET`・`PUT /api/v1/channels/{channelId}/autopilot`。決めた曜日・時刻にサーバの AI が台本を書き MP4 まで作る）の回の履歴（`runs[].code`）と承認（`POST …/autopilot/runs/{runId}`・409）に出るコード。
+  `account_daily_limit` は1アカウント1日5本の上限でその回を飛ばした、`conflict` はもう承認待ちではない。設定と承認は画面のログインだけ（API キーでは 403）。AI（あなた）は `GET` で承認待ちの回を読めるが、公開は利用者が画面で決める
+- `ai_review_unavailable` / `ai_review_daily_limit` / `ai_review_failed` / `not_enough_data`: 画面の「振り返り」（`POST /api/v1/channels/{channelId}/review`。直近28日の数字から方針の直し案を作る。1回1クレジット・1チャンネル1日1回）が返すコード。
+  `not_enough_data`（422）は再生のあった動画が3本未満（引かない）。API キーでは 403——AI（あなた）は `get_channel_video_analytics` の数字を読んで、自分で方針の直し案を考え、利用者に確かめてから `PUT /api/v1/channels/{id}/guidelines` で入れる。`GET …/review` で画面の振り返りを読める
+- `ai_daily_cap`（503）/ `ai_user_daily_cap`（429）: 上の3つ（サーバの AI を使う画面の機能）の1日の費用の上限。全体と1人ずつ。日本時間の0時に戻る。AI（あなた）の操作には関係しない
 - 画像を上げるとき（`create_image_upload` / `upload_image`）: `code: "quota_exceeded"`（429）。
   プランのストレージ容量が足りない（`current` と `limit` が付く）。要らない素材を消すか、プランを上げる。
 - 音声生成の月の文字数（`generate_audio` / `create_yukkuri_video` の合成。読み仮名があればその文字数で数える）:
@@ -1057,8 +1269,8 @@ ACE-Step（AI の作曲エンジン）で1曲作り、**利用者の BGM 素材�
 
 ```json
 { "code": "insufficient_credits", "shortfall": 3,
-  "purchase": { "priceKey": "credit_pack_50", "label": "クレジットパック 50",
-                "amountJpy": 2500, "credits": 50,
+  "purchase": { "priceKey": "credit_pack_15", "label": "クレジットパック 15",
+                "amountJpy": 980, "credits": 15,
                 "reason": "クレジットが 3 足りません。このパックで足ります（購入分は期限なし）。" } }
 ```
 
@@ -1075,13 +1287,20 @@ ACE-Step（AI の作曲エンジン）で1曲作り、**利用者の BGM 素材�
    **無限に待たないこと**
 
 `plan_required`（無料プランで MP4。購入したクレジットも残っていない）のときは、`purchase` に**プラン**
-（`standard`・月額）が、`alternative` に**いちばん小さいクレジットパック**（`credit_pack_50`・買い切り）が入っている。
+（`standard`・月額）が、`alternative` に**いちばん小さいクレジットパック**（`credit_pack_15`・980円・買い切り）が入っている。
 **クレジットパックは無料プランのままでも買え、買ったクレジットが残っている間は MP4 を書き出せる**
 （動画1分につき1クレジット・期限なし）。まず `purchase` を案内し、利用者が月額を望まなければ
 `alternative.priceKey` を `create_checkout` に渡す。
 
 BGM 生成などを API キー・MCP から呼んで `402 plan_required` が返ったときは、
 `alternative` は付かない——パックでは開かないので、`purchase.priceKey`（`standard`）で案内する。
+
+**ChatGPT からつないだとき（OAuth のコネクタ）は、購入の案内が出ない**（ChatGPT のアプリの規約で、
+アプリの中からデジタル商品を売れないため。2026-10-29〜）。`create_checkout` / `get_checkout` は一覧に無く、
+402 の本文と返事にも `purchaseUrl` / `purchase` / `alternative` が付かない。返るのは「何クレジット要り、
+いくつ足りないか」と、クレジットとプランの**説明ページ**（https://yukkurigen.com/pricing。2026-11-19〜）だけ
+（共有リンクの「次の一手」は `next: "none"`）。利用者には不足の数と説明ページをそのまま伝え、
+購入をこちらから勧めたり、決済の URL を作って渡したりしないこと。払わずに確かめる道（`create_preview_link`・0クレジット）は使える。
 
 すでに有料プランを契約中に、もう一度サブスク（`standard` / `pro`）を申し込むと
 `409 already_subscribed` が返る（購読が2本になり二重に請求されるのを防ぐため）。
@@ -1093,6 +1312,21 @@ BGM 生成などを API キー・MCP から呼んで `402 plan_required` が返�
 
 `get_checkout` は支払いの有無を直接返す。**残高の増減から推測しないこと**——
 残高は月次リセットや他の操作でも動く。
+  - 運営のアカウントだけが使う「手元の PC で焼く」口（`POST /api/v1/projects/{id}/local-renders` と
+    `…/local-renders/{renderId}/complete`。backend の scripts/render-local.mjs が呼ぶ）の code:
+    `local_render_not_allowed`（運営のアカウントではない）・`not_uploaded`（MP4 をまだ PUT していない）・
+    `invalid_upload`（置いたファイルが MP4 でないか小さすぎる）・`render_id_in_use`（その renderId は Lambda のレンダー）・
+    `local_render_start_failed` / `local_render_complete_failed`（そのまま再試行してよい。課金は無い）。
+    利用者のアカウントからは使えない（MP4 は `render_mp4`）。
+  - `render_in_progress` … プロジェクトの削除（`DELETE /api/v1/projects/{id}`）を試みたが、
+    レンダーが進行中のため拒否された。レンダーが完了または失敗するまで待ってから再試行する。
+    レンダーが 30 分以上経過してもこのコードが返り続ける場合は、掃除処理が拾うまでしばらく待つ。
+  - `template_in_use` … テンプレートの削除（`DELETE /api/v1/templates/{id}`）を試みたが、
+    プロジェクトまたはチャンネルから参照されているため拒否された。応答の `projects`・`channels`
+    フィールドに参照件数が入る。先にプロジェクトとチャンネルの参照を外してから削除する。
+  - `subscription_cancel_failed` … 退会（`POST /api/v1/account/delete`）の際、Stripe の購読解約に
+    失敗した（503）。Stripe 側の一時的な障害が考えられる。しばらく時間をおいてから再試行する。
+    退会は実行されていないので利用者のデータはそのまま残っている。
   - `generate_failed` / `render_start_failed` … そのまま再試行してよい。
     予約したクレジットは返される。ただし返金はサーバ側の後処理なので、
     **応答を受け取った時点の残高には反映されていないことがある**
@@ -1191,8 +1425,8 @@ BGM 生成などを API キー・MCP から呼んで `402 plan_required` が返�
 {
   "idempotencyKeyPrefix": "run-2026-09-06-a",
   "items": [
-    { "title": "1本目", "script": [{ "speaker": "reimu", "text": "ここが1本目です" }] },
-    { "title": "2本目", "script": [{ "speaker": "marisa", "text": "ここが2本目だぜ" }] }
+    { "title": "1本目", "script": [{ "speaker": "zundamon", "text": "ここが1本目なのだ" }] },
+    { "title": "2本目", "script": [{ "speaker": "metan", "text": "ここが2本目ですわ" }] }
   ]
 }
 ```
@@ -1442,7 +1676,7 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
 
 ## 自分のキャラを作る（`create_character` / `update_character` / `list_voices`）
 
-利用者の「このいらすとやの PNG を、霊夢の声で喋らせて」は、あなたが画像1枚から話者を作って叶えられる。
+利用者の「このいらすとやの PNG を、ずんだもんの声で喋らせて」は、あなたが画像1枚から話者を作って叶えられる。
 できあがるのは、画面（「自分のキャラ」`https://app.yukkurigen.com/assets` の「画像を追加」→キャラ設定）で
 作ったものと同じキャラで、`list_characters` に `custom: true` で出て、画面でも直せる・消せる。
 
@@ -1451,8 +1685,8 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
 → data.url（または data.assetId）
 
 // 2) 作る（MCP: create_character / REST: POST /api/v1/agent/characters）
-{ "name": "れいむ（いらすとや）", "imageUrl": "<1) の url>", "voiceOf": "reimu", "figure": "full" }
-→ 201 characterId・kind（png）・imageUrl・voice（speakerId 1001・AquesTalk・霊夢（ゆっくり））・emotionImages・figure・face・defaultScale・templates
+{ "name": "いらすとやの子", "imageUrl": "<1) の url>", "voiceOf": "zundamon", "figure": "full" }
+→ 201 characterId・kind（png）・imageUrl・voice（speakerId 3・VOICEVOX・ずんだもん）・emotionImages・figure・face・defaultScale・templates
 
 // 3) 話させる: characterId を create_yukkuri_video / update_lines の speaker に書く
 {"speaker":"<characterId>","text":"今日はわたしが解説するよ。"}
@@ -1462,8 +1696,8 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
   どちらか1つ。**この利用者が YukkuriGen に上げた画像だけ**使える（ほかのサイトの URL は先に `import_images` で取り込む）。
   png / webp・10MB まで（立ち絵は背景が透明な画像を使う。jpeg は 400）。ほかの利用者の画像は 403 `forbidden`、
   ほかの URL・置かれていない・型と中身が違う画像は 400 `validation_error`
-- **声**: `speakerId`（`list_voices` の値）か `voiceOf`（組み込みキャラと同じ声: `reimu` `marisa` `zundamon` `metan` `tsumugi` `anko`）の
-  どちらか1つが必須。霊夢のゆっくり声は AquesTalk の `1001`、魔理沙は `1002`。`list_voices` の各声には `engine`・`label`・`gender`・
+- **声**: `speakerId`（`list_voices` の値）か `voiceOf`（組み込みキャラと同じ声: `zundamon` `metan` `tsumugi` `anko`）の
+  どちらか1つが必須。霊夢・魔理沙など Irodori の声（`reimu` `marisa`・1001〜1018）は準備中で 400 `voice_not_ready`。`list_voices` の各声には `engine`・`label`・`gender`・
   `usedBy`（その声を使う組み込みキャラ）が付く
 - **表情ごとの画像**（任意）: `emotionImages` に表情（`emotion` と同じ16種のキー）→ url。同じ構図・同じ大きさの差分の画像を使う。
   その表情の行はその画像で描かれ、付けない表情は近い表情の画像（例: `excited` → `joy`）か、無ければ通常の画像で描かれる。
@@ -1479,9 +1713,32 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
   持ってくる所。**省略すると絵から推し量って保存し、返す**（肌の色の塊 → 首のくびれ → 絵の上端からの決まった割合の順）。
   寄った画で顔が真ん中より下に映ったら `y` を大きく、上なら小さく直す（`update_character`）。`null` で外すと、描くたびに絵から推し量る。
   寄らない動画の見た目には影響しない
-- **大きさ**（任意）: `defaultScale`（0.5〜2。既定 1）。枠に合わせた大きさにこれを掛ける（足元を支点に。行の `stage` の `scale` とも掛け合わせる）。
+- **大きさ**（任意）: `defaultScale`（0.35〜2。既定 1）。枠に合わせた大きさにこれを掛ける（足元を支点に。行の `stage` の `scale` とも掛け合わせる）。
   周りのキャラより小さく・大きく見える絵をそろえるのに使う
-- **一座**: 東北勢と同じ（`tohoku-ahiru-talk`。ずんだもん等とは一緒に出せる）。声が霊夢でも、ゆっくり（霊夢・魔理沙）の立ち絵の動画には混ぜられない
+- **衣装の差分**（任意。2026-10-31）: `outfits` に衣装の名前（英小文字・数字・ハイフン。`default` は使えない）→
+  `{"label":"スーツ","imageUrl":"<その衣装の通常の顔の絵>","emotionImages":{"angry":"<その衣装の怒りの絵>"}}`（8着まで）。
+  **同じ人物・同じ声のまま絵だけを替える**もの（私服・作業服・スーツなど）。絵は元の立ち絵と同じ構図・同じ大きさ・同じ顔の位置にする
+  （顔の位置 `face`・大きさ `defaultScale`・声・口パクはキャラのまま）。台本の行の `outfit` で切り替える:
+  `"outfit":"suit"`（その行の話者）か `"outfit":{"<キャラ id>":"suit"}`（複数のキャラ）、`"default"` で元の絵。
+  **書いた行から、次にそのキャラの衣装を書いた行まで続く**（動画の頭から着せるなら1行目に書く）。その衣装に無い表情は
+  **同じ衣装の通常の絵**で描く（元の衣装の絵には戻らない）——表情の差分も衣装ごとに用意すると自然。
+  `update_character` の `outfits` は渡した名前だけ変わり（`null` で消す）、既にある衣装は渡した項目だけ変わる。
+  組み込みのキャラ・PSD から取り込んだキャラ（`kind:"psd"`。絵の差し替えだと口パクの方式が変わるため）・無い衣装を行に書くと
+  `400 validation_error`（`invalidOutfit`・`availableOutfits`）。PSD のキャラを着替えさせたいときは、同じ声（`voiceOf`）の画像キャラを
+  `create_character` で作り、その `outfits` に衣装ごとの絵を入れる。今の衣装は `list_characters` の `outfits`（`outfitId`・`label`・`emotions`）。
+  検品は共有リンク（`create_preview_link`）で、衣装を替えた行の前後の手・袖・顔の位置のずれを見る
+- **口パク（全身の絵の差し替え）**（任意。画像1枚のキャラだけ。2026-10-31）: `mouthFrames` に
+  `{"closed":"<口を閉じた全身の絵>","open":"<口を開けた全身の絵>","half":"<小さく開けた全身の絵（任意）>"}`。
+  音声の発音のタイミングで**人物全体の絵を切り替える**（あ・え・お=open、い・う=half か open、ほか・無音・行の間・聞き手=closed）。
+  口の部分だけを切り貼り・変形はしない。**全部の絵を元の絵（その衣装の通常の絵）と同じキャンバス・同じ大きさにする**（違えば
+  `400 validation_error`・`mismatched`。こちらで縮めたり顔を変形して合わせたりはしない）。表情ごとの組は `byEmotion`（`{"angry":{"closed":…,"open":…}}`）、
+  衣装ごとの組は `outfits.<名前>.mouthFrames`。**組が無い衣装・表情では口を動かさない**（その絵のまま。別の衣装・別の表情の組には戻らない）。
+  どこに組があり、どこが無いかは応答と `list_characters` の `mouth`（`mode`: `whole-frame` / `none`・`ready`・`missing`）。
+  `mouthHoldFrames`（1〜10。既定 3＝0.1秒）は口の状態を保つ最短のフレーム数（大きいほど開け閉めがゆっくり）。`update_character` の
+  `mouthFrames: null` で外す。発音のタイミングは VOICEVOX・Irodori で作った音声の発音の記録（音声を作り直さなくても使える）。
+  記録の無い音声（自分で上げた音声など）は一定の間隔で開け閉めする。再生速度（`voicePlaybackRate`・行の `voice.speed`）にも合わせる。
+  BGM・効果音には反応しない。PSD から取り込んだキャラは部品の口パク（母音ごとの口）で動くので `mouthFrames` は使えない
+- **一座**: 東北勢と同じ（`tohoku-ahiru-talk`。ずんだもん等とは一緒に出せる）。ゆっくり（霊夢・魔理沙）の立ち絵の動画には混ぜられない
 - **容量**: 立ち絵の画像はキャラ用に複製し、その大きさをプランのストレージ容量に数える（足りなければ 429 `quota_exceeded`）。
   画面でキャラを消すと、その複製も消える（上げた元の画像は残る）
 - **直す**: `update_character`（`PATCH /api/v1/agent/characters/{characterId}`）で `name`・声・`emotionImages`（url で設定、`null` で外す）・
@@ -1494,11 +1751,40 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
   直すのが書き込みの枠（超えると 429 `rate_limited`）。**クレジット消費**: 0
 - 使う画像の利用規約（動画での利用・加工ができるか）は利用者が確認すること
 
+## ベクターキャラ（身振りで動く立ち絵。`create_vector_upload` → `create_character` の `vectorKey`）
+
+2026-11-28 から使える。キャラの絵を部品（SVG のパスを塗りだけで描いたもの）に分けた `vector.json` を渡すと、
+立ち絵を部品から描き、**台本の行の `emotion` と `pose` で身振り手振りする**。新しい行の項目は要らない。
+
+- **作り方**（利用者の AI がやる。サーバは AI を呼ばない）: キャラの1枚絵、または**参考にしたいイラスト・動画で絵柄を決めた絵**から、
+  画像を作れる AI（Codex など）で正面の立ち姿・4面図と手の形・顔の差分（目・口・表情）のシートを作り、
+  コードを動かせる AI（Claude Code など）が部品を描いて `vector.json` に書き出す。形は
+  [vector-avator](https://github.com/grmchn/vector-avator)（MIT）の `vector.json` と同じ（部品・骨格の目印16点・腕の太さと色・揺れ物・表情の差分）。
+  参考の絵柄に合わせるときは、画像の AI に「参考の絵柄を優先して」と書く（書かないと元の絵柄に寄りやすい）
+- **渡し方**: (1) `create_vector_upload` に `fileSize`（vector.json のバイト数）→ (2) 返った `uploadUrl` へ PUT（`Content-Type: application/json`・大きさちょうど）
+  → (3) `create_character` に `vectorKey`（返った key）と、プレビューの立ち絵 `imageUrl`（正面の絵。一覧・カメラの寄り先の推定に使う）と声を渡す。
+  差し替えは `update_character` の `vectorKey`（`null` で外すと1枚絵のキャラに戻る）
+- **確かめること**（違えば `400 validation_error` と理由）: 2MB まで・部品 200 まで・1部品の形 40 まで・パスは M L H V C Q Z だけ・
+  色は `#rgb` / `#rrggbb` / `#rrggbbaa` / `rgb()` / `rgba()` だけ・骨格の目印（head・head_center・head_radius・neck・chest・hips・
+  shoulder_L/R・elbow_L/R・wrist_L/R・hip_L/R・ankle_L/R）がそろう・部品の id が重ならない
+- **動き**: 話している行は、`pose` があればそれ（point=指さし・wave=手を振る・cheer=両手を上げる・think=考える）、無ければ `emotion` から
+  （excited=両手を上げる・joy/love=腕を広げる・surprise=うなずいて驚く・shocked/confused=頭を抱える・troubled/thinking/doubtful=考える・
+  explaining/smug=手を挙げて説明・無し=軽い手振り）。聞き手は待機の動き（呼吸・まばたき・揺れ物）で、話し手の方へ少し顔を向ける。
+  表情は16種を4つ（通常・笑顔・驚き・困り）に寄せる（doubtful は半目）。口は音声の母音で動く
+- **見た目**: `figure` を省略か `"full"` で全身（1枚絵の自作キャラと同じ置き方）、`"bust"` で胸から上を大きく描く（バストアップ。
+  キャラを画面の下の左右に置き、上に資料を大きく出す見た目に向く）。外周に輪郭線を引く（背景と肌が混ざらないように）。
+  読み込めないときは、その動画ではプレビューの立ち絵（`imageUrl`）で描く
+- **使えないもの**: `outfits`・`mouthFrames`・`emotionImages`（部品で描くため。`400 validation_error`）。PSD から取り込んだキャラはベクターキャラにできない
+- **料金は1枚絵のキャラと同じ**: MP4 は動画1分につき1クレジット（1枚絵の MP4 と同じ条件。有料プランかクレジットパックの残りで書き出せる）。共有リンクのプレビューは0クレジット
+- `list_characters` では `kind: "vector"`・`poses`（point・wave・cheer・think）・`vector`（`parts`＝部品の数）で見分けられる
+
 ## 注意
 
 - **音声はこちらで合成する。** 相手側に YMM4 や VOICEVOX を入れてもらう必要はない。
 - 音声エンジンはキャラごとに決まっている（`list_characters` の `engine`）。
-  ゆっくり霊夢・魔理沙は AquesTalk、ずんだもん等は VOICEVOX。
+  ずんだもん等は VOICEVOX。一覧は `list_voices`。
+  Irodori の声（1001〜1018。ゆっくり霊夢・魔理沙・男声のほか、女の子・男の子・アナウンサー・おじいさん・おばあさん・ロボット声など）は
+  **いま準備中**で、使うと 400 `voice_not_ready`（`list_characters`・`list_voices` にも出ない）。
 - **初回は `output: "draft"` で作り、`create_preview_link` の共有リンクで確かめること**（0クレジット）。
   本番のクレジット（動画1分につき1）を払う前に、キャラ・背景・カメラが意図どおりか確かめられる。
 - **`create_yukkuri_video`（ジョブで受け付ける形）から MP4 までは、2026-09-25 に本番で最後まで通した**
@@ -1514,6 +1800,20 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
 - 機械可読な定義: `https://app.yukkurigen.com/openapi.json`
 
 ## 変更履歴
+
+- **2026-11-28**: ベクターキャラを足した。`create_vector_upload`（`POST /api/v1/agent/characters/vector-uploads`）で vector.json を置き、
+  `create_character` / `update_character` の `vectorKey` で付ける。行の `emotion`・`pose` で身振りする。MP4 は1枚絵のキャラと同じクレジット（1分1）。
+  `list_characters` の `kind` に `vector` が増えた。ベクターキャラを使わない動画は何も変わらない。
+- **2026-11-10**: `update_template_style` の `subtitle` に、字幕の書体（`fontFamily`。Google Fonts の11書体から）・袋文字（`strokes`。最大3重）・
+  影（`textShadow`）・箱の固定（`boxSize:"fixed"`）・上下左右の余白（`backgroundPaddingSides`）・箱の線（`boxBorderWidth`。0 で消す）・
+  話者ごとの字幕の書式（`speakerStyles`）を足した（`tohoku-ahiru-talk` を元にしたものだけ）。`fontWeight` に 500・800 を足した。
+  行の `stage` の `scale` と自作キャラの `defaultScale` の下限を 0.5 から 0.35 にした。どれも書かなければ見た目は以前と同じ。
+- **2026-10-31**: 行の項目を足した（`list_templates` の `capabilities.schemaVersion` は `2026-10-31.2`）。どれも書かなければ見た目は以前と同じ。
+  `material`（資料の配置区間。同じ `id` の続いた行で資料の位置・大きさ・重なり順を止め、画像だけ差し替えられる。`anchor`・`protect`。
+  `get_project` の `materialWarnings`）、`transition:"hardCut"`（背景・キャラ・素材・図解カード・カメラを全部一瞬で切り替える。
+  `cut` は背景だけ）、`caption.role:"thought"`（心の声の見た目）、`captionSkins` の `speakerColors`・`quote`、
+  `update_template_layout` の `centerSolo`（1人だけのカットを真ん中に）。同じ日に `caption`（ナレーション／台詞）・`outfit`（衣装）・
+  `speechMode`・`lipSync`・自作キャラの `mouthFrames`（全身の絵の差し替えによる口パク）も足している
 
 - **2026-10-20**: 文書と API のずれを直した。`PUT /api/v1/projects/{projectId}/lines`（openapi の書き方が実装と別物だった）を
   削除——行を直すのは `PATCH .../lines`（`update_lines`）。`GET /api/v1/projects/{projectId}` が `subtitleWarnings` を、

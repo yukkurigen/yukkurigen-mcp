@@ -1,6 +1,6 @@
 ---
 name: own-character
-description: 利用者が用意した立ち絵（PNG 1枚、または PSD）を自分のキャラにして、そのキャラに喋らせる動画を作る。「自分のキャラで」「この画像を霊夢の声で喋らせて」「このPSDの立ち絵で」「オリジナルキャラで解説動画」と頼まれたときに使う。
+description: 利用者が用意した立ち絵（PNG 1枚、または PSD）を自分のキャラにして、そのキャラに喋らせる動画を作る。「自分のキャラで」「この画像をずんだもんの声で喋らせて」「このPSDの立ち絵で」「オリジナルキャラで解説動画」と頼まれたときに使う。
 ---
 
 # 自分のキャラ（PNG・PSD）で動画を作る
@@ -12,17 +12,17 @@ description: 利用者が用意した立ち絵（PNG 1枚、または PSD）を�
 
 ## 画像1枚から作る（あなたがすること）
 
-「このいらすとやの PNG を、霊夢の声で喋らせて」のような頼みはこれで叶う。
+「このいらすとやの PNG を、ずんだもんの声で喋らせて」のような頼みはこれで叶う。
 
 1. 画像を上げる: 手元のファイルなら `upload_image`（シェルがあれば `create_image_upload` → PUT → `confirm_image_upload`）、
    https の URL なら `import_images`（→ `your-images`）。返った `url` を使う
-2. `create_character` に `name`・`imageUrl`・声を渡す。声は `voiceOf`（組み込みキャラと同じ声: `reimu` `marisa` `zundamon` `metan` `tsumugi` `anko`）か、
-   `list_voices` の `speakerId`（霊夢のゆっくり声は AquesTalk の `1001`）。全身の絵なら `figure: "full"`（字幕の上に収める）
-3. 返った `characterId` を `speaker` に書く。東北のキャラ（ずんだもん等）とは一緒に出せる。ゆっくり（霊夢・魔理沙）の立ち絵とは、声が霊夢でも混ぜられない
+2. `create_character` に `name`・`imageUrl`・声を渡す。声は `voiceOf`（組み込みキャラと同じ声: `zundamon` `metan` `tsumugi` `anko`）か、
+   `list_voices` の `speakerId`（霊夢・魔理沙など Irodori の声は準備中で 400 `voice_not_ready`）。全身の絵なら `figure: "full"`（字幕の上に収める）
+3. 返った `characterId` を `speaker` に書く。東北のキャラ（ずんだもん等）とは一緒に出せる。ゆっくり（霊夢・魔理沙）の立ち絵とは混ぜられない
 4. 表情ごとの差分の画像（同じ構図・同じ大きさ）があれば、上げて `emotionImages`（`joy`・`sad` など16種）に渡せる。後から `update_character` でも足せる
 
 ```text
-create_character { "name": "れいむ（いらすとや）", "imageUrl": "<upload_image の url>", "voiceOf": "reimu", "figure": "full" }
+create_character { "name": "いらすとやの子", "imageUrl": "<upload_image の url>", "voiceOf": "zundamon", "figure": "full" }
 → characterId
 ```
 
@@ -34,6 +34,10 @@ create_character { "name": "れいむ（いらすとや）", "imageUrl": "<uploa
   立ち絵の絵の中の割合（`{"x":0.5,"y":0.2}`。左上 0,0・右下 1,1。目の上端と口の下端の真ん中あたり）。
   `create_character` は省略すると絵から推し量って保存し、返す。**寄った画で顔が真ん中より下なら `y` を大きく、上なら小さく**直す
 - **大きさ `defaultScale`**（0.5〜2。既定 1）: 周りのキャラより小さく・大きく見える絵をそろえる（足元を支点に）
+- **衣装 `outfits`**（同じ人物・同じ声の絵の差分。私服・作業服・スーツなど）: `create_character` / `update_character` の
+  `outfits: {"suit": {"label":"スーツ","imageUrl":"…","emotionImages":{"angry":"…"}}}`。台本の行に `"outfit":"suit"`（その行の話者）か
+  `{"<キャラ id>":"suit"}` を書くと、**その行から次に衣装を書いた行まで**その絵で描く（`"default"` で元の絵）。声・口パク・顔の位置は変わらない。
+  衣装に無い表情は同じ衣装の通常の絵で描く。絵は元の立ち絵と同じ構図・大きさ・顔の位置にそろえる。PSD のキャラには付けられない
 - **使う画像の利用規約（動画での利用・加工ができるか）は、利用者が確認すること**
 
 ## PSD から取り込む
@@ -61,7 +65,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/own-character.mp4
 2. その `id` を `speaker` に書く。東北のキャラ（ずんだもん等）とは同じ動画に出せる。ゆっくり（霊夢・魔理沙）とは混ぜられない。
    作ったあとで `update_lines` の `speaker` を自作キャラに替えることもできる（ゆっくりのテンプレートの動画では `cast_mismatch` で断られる）
 3. `emotion` / `pose` は、そのキャラに設定済みのものが効く。無い表情を書いても近い表情か通常の顔で描かれる
-4. あとは `yukkuri-video-basics` と同じ手順で焼く。立ち絵は 2.5D で動く（→ `dialogue-25d`）
+4. あとは `dialogue-25d` と同じ手順で焼く（立ち絵は 2.5D で動く）
 
 ```json
 {"speaker":"<list_characters の custom:true の id>","text":"今日はわたしが案内するね。","emotion":"joy","pose":"wave"}
@@ -69,7 +73,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/own-character.mp4
 
 ### 知っておくこと
 
-- 声は取り込むときに選んだもの（VOICEVOX・AquesTalk）。AquesTalk の声でも口は母音ごとに変わる。声と名前は `update_character` でも変えられる（表情は画面で）
+- 声は取り込むときに選んだもの（VOICEVOX。Irodori の声〈霊夢・魔理沙など〉はいま準備中で 400 `voice_not_ready`）。Irodori の声でも口は母音ごとに変わる。声と名前は `update_character` でも変えられる（表情は画面で）
 - 全身の立ち絵は字幕の上に収まるよう、自動で小さめに置く（キャラ設定の「立ち絵の種類」で変えられる）
 - カメラが寄る顔の位置は、PSD は目と口の部品の範囲から描くたびに推し量る。外れていたら `update_character` の `face` で決められる（PSD のキャラでも直せる）
 
