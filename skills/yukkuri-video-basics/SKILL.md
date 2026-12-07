@@ -5,11 +5,14 @@ description: ゆっくり解説・ずんだもん解説の動画（MP4）を Yuk
 
 # ゆっくり解説・ずんだもん解説の動画を1本作る
 
+> **準備中**: 霊夢・魔理沙（`reimu` / `marisa`・テンプレート `yukkuri-talk`）は声を準備中のため使えない（400 `voice_not_ready`）。
+> いまは、ずんだもん・四国めたんなど VOICEVOX のキャラで作る。図解入りの解説は `explainer-visuals`、掛け合いは `dialogue-25d` の手順を使うこと。
+
 台本（話者＋セリフの配列）を YukkuriGen に渡すと、音声・字幕・立ち絵・BGM・効果音を入れた **MP4** が返る。
 **台本はあなた（AI）が書く。** 台本はサーバで生成しない（LLM は呼ばない）。
 
-作例（霊夢・魔理沙、AI が書いた台本をそのまま焼いたもの）:
-https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri.mp4
+作例（霊夢・魔理沙、AI が書いた台本をそのまま焼いたものの9場面）:
+https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri-scenes.jpg
 
 ## つなぐ
 
@@ -20,7 +23,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri.mp4
 ## 手順
 
 1. **キャラを選ぶ**: `list_characters`。1本に出せるのは同じ一座だけ
-   - ゆっくり: `reimu`, `marisa`（声は AquesTalk）
+   - ゆっくり: `reimu`, `marisa`（声は Irodori）——**声を準備中のため、いまは使えない**（400 `voice_not_ready`）
    - 東北: `zundamon`, `metan`, `tsumugi`, `anko`（声は VOICEVOX。立ち絵は 2.5D で動く）
    - 利用者が取り込んだ自作キャラ（`custom: true` の `id`）は東北と一緒に出せる
    - 混ぜると `400 cast_mismatch`（課金なし）
@@ -44,7 +47,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/yukkuri.mp4
 
 ## よくある失敗
 
-- `402 plan_required` / `insufficient_credits`: 会話を終わらせない。応答の `purchase.priceKey` を `create_checkout` に渡し、返った URL を金額と一緒に伝える。無料プランで MP4 の `plan_required` には `alternative`（いちばん小さいクレジットパック・買い切り）も付く——利用者が月額を望まなければそちらを渡す
+- `402 plan_required` / `insufficient_credits`: 会話を終わらせない。応答の `purchase.priceKey` を `create_checkout` に渡し、返った URL を金額と一緒に伝える。無料プランで MP4 の `plan_required` には `alternative`（いちばん小さいクレジットパック・買い切り）も付く——利用者が月額を望まなければそちらを渡す。ChatGPT からつないだときは購入の案内が出ない（`create_checkout` も無い）——不足のクレジット数だけを伝える
 - `409 missing_audio`: `render_mp4` の前に `generate_audio` が要る（`create_yukkuri_video` は自分で作るので不要）
 - 演出（図解・表情・2.5D の掛け合い・縦型・量産）は、それぞれのスキルを見る
 - 全部の仕様: https://github.com/yukkurigen/yukkurigen-mcp/blob/main/SKILL.md

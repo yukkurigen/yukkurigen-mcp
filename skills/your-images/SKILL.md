@@ -13,7 +13,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/your-images.mp4
 その行で画面に出す画像の URL（https）。位置と大きさは下の `materialBox`。**その行だけ**に出る。
 
 ```json
-{"speaker":"zundamon","text":"たとえば、ゆっくり霊夢と魔理沙の見た目はこれなのだ。",
+{"speaker":"zundamon","text":"たとえば、アプリの画面はこんな見た目なのだ。",
  "materialImageUrl":"https://example.com/screenshot.png","pose":"point"}
 ```
 
