@@ -14,7 +14,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/dialogue-25d.mp4
 
 ## 作り方
 
-1. 話者を東北のキャラ（または `list_characters` で `custom: true` の自作キャラ）にする。ゆっくり（霊夢・魔理沙）は 2.5D では動かない（いまは声も準備中で使えない。400 `voice_not_ready`）
+1. 話者を東北のキャラ（または `list_characters` で `custom: true` の自作キャラ）にする
 2. 2人の掛け合いにする。聞き手の顔も動くので、**ボケとツッコミ**の形が映える
 3. 行ごとに **`emotion`（16種）と `pose`（腕の形）** を書くと、表情と身振りが変わる（→ スキル `expressions-poses`）
 4. （任意）盛り上がりの 2〜4行に `cameraMode: "dynamic"`（カメラが話者に寄る）。寄りが要らなければどれか1行に `"cameraMode": null`
@@ -33,5 +33,5 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/dialogue-25d.mp4
 ## 知っておくこと
 
 - 話しているキャラはその行の表情とポーズ。聞き手は、直前に話したときの表情を穏やかにして残し、腕は下ろす
-- 同じ一座（東北＋自作キャラ）だけが同じ画面に出られる。ゆっくりと混ぜると `400 cast_mismatch`
+- 同じ一座（東北＋自作キャラ）だけが同じ画面に出られる。一座の違う話者を混ぜると `400 cast_mismatch`
 - 自作キャラの動きは、部品の位置から首と腰を推し量って付ける。部品が読めないなど 2.5D で描けないときは、平面の立ち絵に戻る（消えはしない）
