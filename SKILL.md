@@ -4,9 +4,6 @@
 あなた（AI）が台本を書き、YukkuriGen が音声を合成してレンダーし、動画のURLを返します。
 ユーザーはそれをそのまま投稿できます。
 
-> **霊夢・魔理沙（`reimu` / `marisa`・テンプレート `yukkuri-talk`）は声を準備中のため使えません（400 `voice_not_ready`）。**
-> 話者はずんだもん・四国めたんなど VOICEVOX のキャラ（`zundamon` `metan` `tsumugi` `anko`、テンプレート `tohoku-ahiru-talk`）を使う。
-
 ## 接続
 
 - 発行: ユーザーに `https://app.yukkurigen.com/settings/api-keys` でAPIキーを発行してもらう（コネクタや VS Code から OAuth でつなぐなら不要）。
@@ -331,13 +328,12 @@ YouTube を連携してもらう。
 1. **キャラを選ぶ**: `list_characters` で `id` と音声エンジンを確認。
    **1本の動画に出せるのは同じ一座のキャラだけ**（立ち絵の系統が違うと画面に出せない）:
    - 東北勢: `zundamon`（ずんだもん）, `metan`（四国めたん）, `tsumugi`（春日部つむぎ）, `anko`（あんこもん）
-   - ゆっくり（東方）: `reimu`（霊夢）, `marisa`（魔理沙）——**声を準備中のため、いまは使えない**（400 `voice_not_ready`。`list_characters` にも出ない）
 
    混ぜると `400 cast_mismatch` を返す（課金なし）。応答の `casts` に一座の一覧が入っている。
 
    **利用者の自作キャラ**（「自分のキャラ」の画面 `https://app.yukkurigen.com/assets` で PSD から取り込んだ立ち絵など）も `list_characters` に
    `custom: true` で出る。その `id`（20文字の英数字）をそのまま `speaker` に書けば話者になる。
-   一座は東北勢と同じ（ずんだもん等とは一緒に出せる。ゆっくりとは混ぜられない）。`emotions` / `poses` は
+   一座は東北勢と同じ（ずんだもん等とは一緒に出せる）。`emotions` / `poses` は
    そのキャラに設定済みの表情・ポーズで、無い表情を書いても近い表情か通常の顔で描かれる。
    利用者に「この画像を自分のキャラにして」と頼まれたら、**あなたが `create_character` で作れる**
    （PNG・WebP の画像1枚から。下の「自分のキャラを作る」。PSD の取り込みだけは画面）。
@@ -346,7 +342,7 @@ YouTube を連携してもらう。
    省略すれば台本の話者から自動で選ぶので、指定は必須ではない。利用者が「いつもの見た目で」と
    言ったら `source: "mine"` から選ぶこと。
    - **話者のいる動画に使える組み込みは `tohoku-ahiru-talk`
-     （東北勢・自作キャラ）だけ。**（`yukkuri-talk`〈reimu・marisa〉は声を準備中で 400 `voice_not_ready`。`list_templates` にも出ない） 組み込みは5種あるが、`line-scroll`（コメント型）・`youtube-bgm`（BGM 用）・
+     （東北勢・自作キャラ）だけ。** 組み込みは4種あるが、`line-scroll`（コメント型）・`youtube-bgm`（BGM 用）・
      `story-talk`（いらすとや）は立ち絵の一座が違う
    - `source: "mine"` は、`basedOn` が台本の一座と同じもの（東北勢なら
      `tohoku-ahiru-talk`）を選ぶ。`basedOn` の無い（白紙から作った）テンプレートは立ち絵の検査ができない
@@ -374,7 +370,7 @@ YouTube を連携してもらう。
 
    **テンプレートの位置を変えたいとき（「キャラを上に」「字幕を上に」「素材の既定の場所を下に」）も、あなたが直せる**:
    1. `list_templates` で今の `layout`（横長）/ `portraitLayout`（縦型）を読む（キャラの枠・字幕・素材の枠。画面に対する %、x/y は左上）
-   2. 組み込み（`source: "system"`）は直せないので `copy_template` で複製する。`yukkuri-talk` と `tohoku-ahiru-talk` の複製は
+   2. 組み込み（`source: "system"`）は直せないので `copy_template` で複製する。`tohoku-ahiru-talk` の複製は
       **元の見た目のまま**描かれ、位置だけが変わる（ほかの3種の複製は見た目も変わる）
    3. `update_template_layout` で直す（渡した項目だけ変わる。縦型は `"aspect":"9:16"`）。**値は差分ではなく新しい値**
       （今の値に足した結果を渡す）。例: 素材の既定の枠を下げる（今 y:5 なら）`{"material":{"y":15}}`、
@@ -409,7 +405,7 @@ YouTube を連携してもらう。
    | `frame` | 白い箱・黒い文字・話者の色の枠 | なし |
 
    例: 黄色い字幕に黒いフチ `{"subtitle":{"look":"box-outline","color":"#ffd400","outlineColor":"#000000","outlineWidth":6}}`、
-   字幕を大きく `{"subtitle":{"fontSize":72}}`（既定は yukkuri-talk 60・tohoku-ahiru-talk 56。長い行は枠に収まるよう自動で縮む）、
+   字幕を大きく `{"subtitle":{"fontSize":72}}`（既定は tohoku-ahiru-talk 56。長い行は枠に収まるよう自動で縮む）、
    BGM を小さく `{"bgm":{"volume":0.15}}`（0.3 が標準）、話している間だけ BGM を下げる `{"bgm":{"ducking":true}}`。
    応答の `notes` に、今の組み合わせで効かない項目が書かれる。
 
@@ -424,7 +420,7 @@ YouTube を連携してもらう。
    - `bgm.volume`（0〜1）・`bgm.ducking`（`true` で話している間だけ BGM を下げる。既定 `false`。「BGM と効果音」）・
      `background`（`imageUrl` / `videoUrl`。プロジェクト・行に背景が無いときの既定。`null` で外す）・`name`
 
-   `yukkuri-talk` を元にしたものは `camera`・`flip` を描かない（寄りは固定）。`yukkuri-talk` / `tohoku-ahiru-talk` を元にしたものは
+   `tohoku-ahiru-talk` を元にしたものは
    字幕の影（`shadowColor`・`shadowBlur`。`tohoku-ahiru-talk` は下の `textShadow`）・アニメーション・単色の背景を描かない。それ以外（ほかの組み込みの複製）は `look` を使わず書式をそのまま描く。
    どれも `style.unsupported` に出ている。字幕の大きさは `render_mp4` の `fontSize` とプロジェクトの `fontSize` が
    テンプレートより優先される（**リクエスト > プロジェクト > テンプレート > チャンネル**）。
@@ -642,7 +638,7 @@ YouTube を連携してもらう。
    （`update_lines` の例。左に立つ自作キャラ（部長など）を真ん中に大きく映すなら、`target` にそのキャラの id を書く:
    `"camera": {"target": "<部長の id>", "zoom": 2}`。作るときは `script` の行に同じ `camera` を書く）
    - `zoom`: 寄りの大きさ（1〜2.5。1 は寄らない）。省くと、`target` を書いたときはテンプレートの寄りの大きさ
-     （`update_template_style` の `zoomScale`。既定 1.4、`yukkuri-talk` は 1.5）、書かなければ 1
+     （`update_template_style` の `zoomScale`。既定 1.4）、書かなければ 1
    - `target`: 寄る先。`"speaker"`（その行の話者。既定）/ キャラの id（**台本で話すキャラだけ**。それ以外は
      `400 validation_error`、`invalidCameraTarget` に id）/ `{"x":75,"y":25}`（画面の %、0〜100 の点）。
      キャラへは**顔の中心**を狙い（組み込みキャラは絵から測った位置、自作キャラは `list_characters` の `face`）、
@@ -655,7 +651,7 @@ YouTube を連携してもらう。
      揺らす行は背景の外が映らないよう、わずかに寄る（1.6%・4.2%）
    - `materials`: その行の素材（`materialImageUrl`・`photo`・`card` の画像）を `"zoom"`＝場面と一緒に寄せる /
      `"fixed"`＝画面に止めたまま（`materialBox` の位置・大きさのまま）。省くとテンプレートの従来どおり
-     （`tohoku-ahiru-talk`・`yukkuri-talk` とその複製は `zoom`、白紙から作った自作テンプレートは `fixed`）。
+     （`tohoku-ahiru-talk` とその複製は `zoom`、白紙から作った自作テンプレートは `fixed`）。
      寄った行で素材を読ませたいなら `"fixed"`。強調テロップ・字幕・章の見出しは常に止まったまま
    - **その行だけに効く**（次の行へ引き継がない）。次の行に `camera` が無ければ、その行の頭で引きの画に戻る（cut）。
      なめらかに引くなら次の行に `{"zoom":1,"move":"ease"}`。`cameraMode` と両方書いたら `camera` が勝つ。
@@ -669,7 +665,7 @@ YouTube を連携してもらう。
      寄りが効かなくなる）。例: 怒る部長を真ん中に大きく `{"target":"<部長の id>","zoom":2}` / 驚きで画面を揺らす
      `{"shake":"strong"}` / 語りの山場でじわじわ寄る `{"zoom":1.6,"move":"slow"}` / 画面の右上の物を見せる
      `{"target":{"x":75,"y":25},"zoom":2}`
-   - `tohoku-ahiru-talk`・`yukkuri-talk`（とその複製）・白紙から作った自作テンプレートで効く（`story-talk` では効かない）。
+   - `tohoku-ahiru-talk`（とその複製）・白紙から作った自作テンプレートで効く（`story-talk` では効かない）。
      `camera` を1行でも書けば、作るときの自動の寄り（`cameraMode` の自動）は付かない
 
    **場面の演出（任意）: 舞台の出入り・背景の動き・場面転換・アイキャッチ。** 利用者が「ゲストを途中から出して」
@@ -687,10 +683,10 @@ YouTube を連携してもらう。
      **立ち位置もあなたが決めてよい**: 並びの要素を `{"id":"zundamon","x":50,"y":0,"scale":1.1,"facing":"left"}` のような
      オブジェクトにすると、そのキャラはテンプレートの枠ではなく書いた所に立つ（文字列と混ぜてよい。`id` 以外は省略可）。
      - `x`: キャラの**横の中心**（画面の幅に対する %、0〜100。50 が真ん中）。枠の既定の中心は `tohoku-ahiru-talk` の横長が
-       左から およそ 16・43・57・82、縦型が 25・40・60・75、`yukkuri-talk` の横長が 17・83
+       左から およそ 16・43・57・82、縦型が 25・40・60・75
      - `y`: 枠の位置から**下へずらす量**（画面の高さに対する %、-50〜50。マイナスで上へ。既定 0）
      - `scale`: 枠に対する**大きさ**（0.35〜2。既定 1）。`tohoku-ahiru-talk` と自作テンプレートは**頭の高さを保ったまま**
-       大きく・小さくなり、`yukkuri-talk` は下端を保つ。奥に小さく立たせるなら `y` も足して下げる（例 `scale:0.75, y:10`。`tohoku-ahiru-talk` の横長で `scale:0.35` なら `y:38` で足元が字幕のすぐ上）
+       大きく・小さくなる。奥に小さく立たせるなら `y` も足して下げる（例 `scale:0.75, y:10`。`tohoku-ahiru-talk` の横長で `scale:0.35` なら `y:38` で足元が字幕のすぐ上）
      - `facing`: **顔の向き**（`"left"` / `"right"`）。省くと、`x` を書いたときは画面の中央の方を向く（`x` が 45 未満なら右、
        55 を超えたら左、その間は枠の向き）。`x` も無ければ枠の向き。自作キャラは元の絵が左向きとして扱うので、
        逆を向いたら `facing` を反対に書く
@@ -739,7 +735,7 @@ YouTube を連携してもらう。
      {"speaker":"zundamon","text":"次の章なのだ。","eyecatch":"今夜からできる対策","chapter":"今夜からできる対策"}
    ]}
    ```
-   **何人まで出せるか**: 動画全体の話者で数えて **`tohoku-ahiru-talk`（とその複製）は4人まで**、`yukkuri-talk` は2人、
+   **何人まで出せるか**: 動画全体の話者で数えて **`tohoku-ahiru-talk`（とその複製）は4人まで**、
    白紙から作った自作テンプレートは置いた枠の数。超えた話者は声と字幕だけ。**声だけの話者（`voiceOnly` のキャラと、
    `offstage` の行でしか話さずどの `stage` にも無いキャラ）は数えない**——ナレーター＋画面の4人、ができる。
    `tohoku-ahiru-talk` は**その時点で舞台に居る人数で並ぶ**: 2人は左右に分かれて向き合う、3人は2人と1人、
@@ -824,8 +820,6 @@ YouTube を連携してもらう。
      **既に舞台に居るキャラは残る**（口も動く）。姿を消して声だけにするなら、同じ行の `stage` から外す（その行で退場する）。
      その行だけに効き、引き継がない。`offstage` の行でしか話さず、どの行の `stage` にも書かないキャラは一度も画面に
      出ず、枠も使わない。`split_line` では元の行と同じ話者のパーツに引き継ぐ。`get_project` の行に `offstage: true` が出る。
-     `yukkuri-talk` は `stage` を書かない動画では話者が最初から最後まで出ているので、`offstage` で変わるのは
-     「`offstage` の行でしか話さないキャラが席に座らない」ことだけ（途中から出すなら `stage` を書く）。
    - 声だけの話者と一緒に**使えないもの**（`400 validation_error`）: `voiceOnly` のキャラを `stage` に書く
      （`voiceOnlyOnStage`）・`action` で動かす（`invalidAction`）・`camera` の `target` にする（`invalidCameraTarget`）。
      `offstage` の行の話者をその行の `action` で動かす（`target` を省いたものを含む）・その行の `camera` の `target` にする
@@ -835,7 +829,7 @@ YouTube を連携してもらう。
    - `story-talk`（いらすとや）では、その行の話者の絵を出さない（背景と字幕だけ）。
    - テンプレートの `characters[].voiceOnly`（`update_template_style`）は**枠**を声だけにするもので別物（そのテンプレートを使う
      全部の動画に効き、枠は空かない）。1本の動画のキャラを声だけにするなら動画の `voiceOnly`。
-   - 話者の検査（テンプレートの一座。`cast_mismatch`）は声だけのキャラにも掛かる（`yukkuri-talk` の動画で東北勢を声だけに、はできない）。
+   - 話者の検査（テンプレートの一座。`cast_mismatch`）は声だけのキャラにも掛かる（一座の違うキャラを声だけにして混ぜることはできない）。
    - 古い話者 id の `_narrator_hidden`・`narrator`（どちらも声はずんだもんの声（VOICEVOX 3）で固定され、選べない）は互換のために受け付けるが、
      **新しく書かない**。姿を出さない話者は、声を選べる普通のキャラ id で書いて `voiceOnly` に入れる。
 
@@ -852,7 +846,7 @@ YouTube を連携してもらう。
 
    **キャラの動き（任意）: `action`。** 利用者が「驚いたところで跳ねさせて」「お礼でお辞儀させて」「ボケに
    ずっこけさせて」と言ったら、その行に `action` を書く。立ち絵の**全体**を跳ねさせる・揺らす・傾けるので、
-   組み込み（東北・ゆっくり）・自作キャラ（PNG 1枚・PSD 取り込み）のどれにも効き、口パク・表情・ポーズ・
+   組み込み（東北）・自作キャラ（PNG 1枚・PSD 取り込み）のどれにも効き、口パク・表情・ポーズ・
    まばたきは動きの間も続く。**その行の頭で1回だけ動き、引き継がない**。書かなければ以前と同じ見た目のまま。
    作ったあとも `update_lines` / `insert_lines` / `split_line` で足せる・外せる（`null`）。音声は消えない。
    - 書き方: `"action":"jump"`（**その行の話者**が動く）/ `"action":{"type":"fall","target":"metan"}`（**target のキャラ**が動く。
@@ -910,8 +904,8 @@ YouTube を連携してもらう。
    | `explaining` | 説明 | 要点・理由・手順を話す |
    | `love` | 好き | 大好き・うっとり |
 
-   **ポーズ（`pose`）**: 腕の形。表情とは別に選べる。ずんだもん・四国めたん・春日部つむぎ・あんこもんだけに効く
-   （ゆっくりの霊夢・魔理沙は腕が無いので無視される。キャラに無いポーズも無視）。
+   **ポーズ（`pose`）**: 腕の形。表情とは別に選べる。ずんだもん・四国めたん・春日部つむぎ・あんこもんと
+   自作キャラ（設定したポーズ）に効く（キャラに無いポーズは無視）。
    `point`（指さし・説明）/ `wave`（手を挙げる・あいさつ）/ `cheer`（両手を挙げる）/ `hip`（腰に手）/
    `think`（あごに手）/ `mouth_cover`（口元に手）/ `whisper`（ひそひそ）/ `shh`（しーっ・秘密）/
    `chest`（胸に手・不安）/ `mic`（マイク）/ `cross_arms`（腕組み・あんこもん）/ `peace`（ピース・つむぎ）/
@@ -924,7 +918,6 @@ YouTube を連携してもらう。
    | metan | normal, point, shh, whisper, mouth_cover, mic, hold |
    | tsumugi | normal, point, peace, cheer |
    | anko | normal, point, wave, cheer, hip, think, mouth_cover, shh, cross_arms, mic |
-   | reimu・marisa | なし（腕が無い） |
    | 自作キャラ | `list_characters` の `poses`（設定したものだけ） |
 
    **効果音（`effect`）**: 例: `"ショック1"`, `"きらーん1"`, `"ひらめく1"`, `"チーン1"`（一覧は `list_bgm` の `effects`）。
@@ -1011,7 +1004,7 @@ YouTube を連携してもらう。
      そのまま字幕に出る。
    - 字幕・共有リンク・MP4 には親文字だけが出る。`get_project` は `text` をルビのまま返し、`subtitle` に字幕の文を添える。
 2. **辞書（すべての動画の、その語すべて）**: `set_pronunciation { word, reading, note? }`。
-   - 自分のすべてのプロジェクト・VOICEVOX と Irodori の両方で、**これから作る音声**に効く。長い語から先に当たる。
+   - 自分のすべてのプロジェクトで、**これから作る音声**に効く。長い語から先に当たる。
      ルビの中と、`reading` を書いた行には当たらない。
    - `word` は30文字まで（空白・改行・`《》｜` 不可。ひらがなだけの語は不可）。`reading` はひらがな・カタカナ・`ー` だけ（60文字まで）。
      1人500語まで（越えると `409 dictionary_full`）。一覧は `list_pronunciations`、消すのは `delete_pronunciation`。
@@ -1021,9 +1014,6 @@ YouTube を連携してもらう。
      （行の `audioStale: true`）に出る。`generate_audio` を引数なしで呼ぶと、音声が無い行と一緒に作り直される。
      `render_mp4` はこの行を止めない（前の読みのまま焼ける）ので、焼く前に作り直すこと。
 3. **reading（行全体）**: その行の読みをかなで全部書く。ルビで足りないときだけ。その行は辞書もルビも効かず、書いた読みをそのまま読む。
-
-Irodori（ゆっくりの声。いまは準備中）は読みを返さないので、`kana` は常に `null`（`note` つき）。読み違いが心配なら
-`spokenText` に漢字が残る行を、ルビか辞書で読みを書いておくと確実。
 
 ## 声の速さ・高さ（行の `voice` / 動画全体の `voicePlaybackRate`）
 
@@ -1036,9 +1026,6 @@ Irodori（ゆっくりの声。いまは準備中）は読みを返さないの�
    `update_lines` では渡した値に置き換え（書かなかった項目は標準）、`null` で外す。`split_line` は全パーツが引き継ぐ。
    範囲の外・知らない項目・空の `{}` は 400 `validation_error`。`get_project` は行の `voice` を返す。
    - 高さは、表情などで自動で付く小さな上下（±0.03。前からの規則）に足され、合わせて ±0.15 で止まる。
-   - Irodori（ゆっくりの声。いまは準備中）は高さを変えられない（`pitch` は効かない）。速さは効く。
-     そのかわり行の `emotion` で読み方が変わる（`angry` は語気を荒げて、`sad` は沈んで、`surprise` は声を上げて…）。
-     声そのもの（話し手）は変わらない。`explaining` と表情なしは、その声のふだんの話し方。
    - 使いどころ: 驚き・興奮の早口 `{"speed":1.3,"pitch":0.05}` / 落ち込み・ささやき `{"speed":0.85,"pitch":-0.04}` /
      ゆっくり言い切る決めゼリフ `{"speed":0.8}`。毎行には書かない（目安: 10行に1〜2行）。
 2. **自作キャラの既定**（`create_character` / `update_character` の `voice`。同じ形）: そのキャラの全行に効く。
@@ -1213,8 +1200,6 @@ ACE-Step（AI の作曲エンジン）で1曲作り、**利用者の BGM 素材�
 - `code: "cast_mismatch"`（400）: 一座をまたぐ話者、またはテンプレートで描けない話者。声は出るが画面に
   映らない動画になるため、**課金せずに**中断する。作るとき（`create_yukkuri_video`）・テンプレートを替えるとき
   （`set_project_template`）・話者を変えるとき（`update_lines`）に確かめる。`undrawableSpeakers` と `casts` を見て揃える。
-- `code: "voice_not_ready"`（400）: 霊夢・魔理沙など Irodori の声（`reimu`・`marisa`・声 1001〜1018・テンプレート `yukkuri-talk`）は
-  いま準備中で使えない。**課金せずに**断る。ずんだもん・四国めたんなど VOICEVOX のキャラ（`tohoku-ahiru-talk`）に替えて呼び直す。
 - 台本を直すとき（`update_lines`）: `code: "line_not_found"`（404、その行番号が無い
   ——`get_project` で今の行番号を取り直す）、`code: "duplicate_index"`（400、同じ
   行番号を2回指定した——1回にまとめる）、`code: "unknown_speaker"`（400、知らない
@@ -1697,7 +1682,7 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
   png / webp・10MB まで（立ち絵は背景が透明な画像を使う。jpeg は 400）。ほかの利用者の画像は 403 `forbidden`、
   ほかの URL・置かれていない・型と中身が違う画像は 400 `validation_error`
 - **声**: `speakerId`（`list_voices` の値）か `voiceOf`（組み込みキャラと同じ声: `zundamon` `metan` `tsumugi` `anko`）の
-  どちらか1つが必須。霊夢・魔理沙など Irodori の声（`reimu` `marisa`・1001〜1018）は準備中で 400 `voice_not_ready`。`list_voices` の各声には `engine`・`label`・`gender`・
+  どちらか1つが必須。`list_voices` の各声には `engine`・`label`・`gender`・
   `usedBy`（その声を使う組み込みキャラ）が付く
 - **表情ごとの画像**（任意）: `emotionImages` に表情（`emotion` と同じ16種のキー）→ url。同じ構図・同じ大きさの差分の画像を使う。
   その表情の行はその画像で描かれ、付けない表情は近い表情の画像（例: `excited` → `joy`）か、無ければ通常の画像で描かれる。
@@ -1735,10 +1720,10 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
   衣装ごとの組は `outfits.<名前>.mouthFrames`。**組が無い衣装・表情では口を動かさない**（その絵のまま。別の衣装・別の表情の組には戻らない）。
   どこに組があり、どこが無いかは応答と `list_characters` の `mouth`（`mode`: `whole-frame` / `none`・`ready`・`missing`）。
   `mouthHoldFrames`（1〜10。既定 3＝0.1秒）は口の状態を保つ最短のフレーム数（大きいほど開け閉めがゆっくり）。`update_character` の
-  `mouthFrames: null` で外す。発音のタイミングは VOICEVOX・Irodori で作った音声の発音の記録（音声を作り直さなくても使える）。
+  `mouthFrames: null` で外す。発音のタイミングは VOICEVOX で作った音声の発音の記録（音声を作り直さなくても使える）。
   記録の無い音声（自分で上げた音声など）は一定の間隔で開け閉めする。再生速度（`voicePlaybackRate`・行の `voice.speed`）にも合わせる。
   BGM・効果音には反応しない。PSD から取り込んだキャラは部品の口パク（母音ごとの口）で動くので `mouthFrames` は使えない
-- **一座**: 東北勢と同じ（`tohoku-ahiru-talk`。ずんだもん等とは一緒に出せる）。ゆっくり（霊夢・魔理沙）の立ち絵の動画には混ぜられない
+- **一座**: 東北勢と同じ（`tohoku-ahiru-talk`。ずんだもん等とは一緒に出せる）
 - **容量**: 立ち絵の画像はキャラ用に複製し、その大きさをプランのストレージ容量に数える（足りなければ 429 `quota_exceeded`）。
   画面でキャラを消すと、その複製も消える（上げた元の画像は残る）
 - **直す**: `update_character`（`PATCH /api/v1/agent/characters/{characterId}`）で `name`・声・`emotionImages`（url で設定、`null` で外す）・
@@ -1782,9 +1767,8 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
 
 - **音声はこちらで合成する。** 相手側に YMM4 や VOICEVOX を入れてもらう必要はない。
 - 音声エンジンはキャラごとに決まっている（`list_characters` の `engine`）。
-  ずんだもん等は VOICEVOX。一覧は `list_voices`。
-  Irodori の声（1001〜1018。ゆっくり霊夢・魔理沙・男声のほか、女の子・男の子・アナウンサー・おじいさん・おばあさん・ロボット声など）は
-  **いま準備中**で、使うと 400 `voice_not_ready`（`list_characters`・`list_voices` にも出ない）。
+  声はすべて VOICEVOX（`engine: "voicevox"`）。一覧は `list_voices`。
+  古いプロジェクトに残る声 1001 以上は、VOICEVOX の代わりの声で読む。
 - **初回は `output: "draft"` で作り、`create_preview_link` の共有リンクで確かめること**（0クレジット）。
   本番のクレジット（動画1分につき1）を払う前に、キャラ・背景・カメラが意図どおりか確かめられる。
 - **`create_yukkuri_video`（ジョブで受け付ける形）から MP4 までは、2026-09-25 に本番で最後まで通した**
@@ -1888,7 +1872,7 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
   `camera` をどの行にも書かない動画の見た目は変わらない
 - **2026-10-15**: 行の `action` で**キャラを動かせる**ようにした（`jump` 跳ぶ / `hop` ぴょんぴょん・`stage` で
   立ち位置が変わる行では跳ねながら移る / `shake` 震える / `bow` お辞儀 / `spin` 振り向く / `fall` ずっこける /
-  `bounce` はしゃぐ）。立ち絵の全体を動かすので、組み込み・自作（PNG・PSD）・ゆっくりのどのキャラにも効く。
+  `bounce` はしゃぐ）。立ち絵の全体を動かすので、組み込み・自作（PNG・PSD）のどのキャラにも効く。
   文字列はその行の話者、`{"type","target"}` は target のキャラ、配列で複数。その行の頭で1回だけ動き、引き継がない。
   `create_yukkuri_video` / `update_lines` / `insert_lines` / `split_line`（REST も同じ）で書け、`get_project` はそのまま返す。
   `action` を書かない動画の見た目は変わらない。
@@ -1903,7 +1887,7 @@ Invoke-WebRequest -UseBasicParsing -Method Put -ContentType 'image/png' -InFile 
 - **2026-10-15**: `tohoku-ahiru-talk`（とその複製）に4人まで同時に出せるようにした（以前は3人。4人目は声と字幕だけだった）。
   舞台に居る人数で並びが変わり、4人そろうと左2人・右2人に少し小さく並ぶ（素材が出ている間は左右の端に2人ずつ）。
   `stage` で人数が変わると約0.3秒で並び直す。4人目の枠 `right2` を組み込みに足した（`list_templates` の `layout` に出る）。
-  2人・3人の動画の見た目は変わらない。`yukkuri-talk` は2人のまま。
+  2人・3人の動画の見た目は変わらない。
 
 - **2026-10-15**: 自分のキャラを AI が作れるようにした。`list_voices`（`GET /api/v1/voices`）・
   `create_character`（`POST /api/v1/agent/characters`）・`update_character`（`PATCH /api/v1/agent/characters/{characterId}`。

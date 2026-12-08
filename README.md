@@ -76,7 +76,7 @@ VOICEVOX の音声は「VOICEVOX:キャラ名」の表記が利用条件。動�
 
 | スキル | できること | 作例 |
 |---|---|---|
-| [yukkuri-video-basics](skills/yukkuri-video-basics/SKILL.md) | **準備中**（霊夢・魔理沙の声を準備中。いまはずんだもん・四国めたんで `explainer-visuals` / `dialogue-25d` を使う） | — |
+| [yukkuri-video-basics](skills/yukkuri-video-basics/SKILL.md) | ずんだもん・四国めたんの解説動画を1本作る基本（つなぎ方・キャラの選び方・台本の渡し方・受け取り方） | [9場面（画像）](samples/yukkuri-scenes.jpg) |
 | [dialogue-25d](skills/dialogue-25d/SKILL.md) | ずんだもん×あんこもんの掛け合い。立ち絵が 2.5D で呼吸し、体・しっぽ・頭の飾りが揺れる | ![](samples/dialogue-25d.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/dialogue-25d.mp4) |
 | [explainer-visuals](skills/explainer-visuals/SKILL.md) | 図解カード・写真・章の見出し・強調テロップ | ![](samples/zunda.gif) [MP4](https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/zunda.mp4) |
 | [scene-direction](skills/scene-direction/SKILL.md) | ゲストの途中登場・退場、キャラの立ち位置・大きさ・向き（1人で真ん中・左右の入れ替え）、キャラの動き（跳ぶ・ぴょんぴょん・震える・お辞儀・振り向く・ずっこける・はしゃぐ）、背景のゆっくりした寄り・引き・パン、暗転、章の頭の全画面タイトル（行に書くだけ） | — |
@@ -257,7 +257,7 @@ ACE-Step はコード・モデルとも Apache License 2.0 で公開されてい
 
 上げた PNG・WebP の画像1枚から、話者にできる自分のキャラを作るには `POST /api/v1/agent/characters`
 （MCP は `create_character`）。声は `GET /api/v1/voices`（`list_voices`）の `speakerId` か、組み込みキャラと同じ声の
-`voiceOf`（`zundamon` など。霊夢・魔理沙の声は準備中で 400 `voice_not_ready`）。返る `characterId` を `speaker` に書く。直すのは `PATCH /api/v1/agent/characters/{characterId}`
+`voiceOf`（`zundamon` など）。返る `characterId` を `speaker` に書く。直すのは `PATCH /api/v1/agent/characters/{characterId}`
 （`update_character`）。PSD の取り込みと削除は画面だけ。クレジット消費なし。
 
 全項目の定義: https://app.yukkurigen.com/openapi.json

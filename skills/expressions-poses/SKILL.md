@@ -30,7 +30,6 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/expressions.jpg
 | metan | normal, point, shh, whisper, mouth_cover, mic, hold |
 | tsumugi | normal, point, peace, cheer |
 | anko | normal, point, wave, cheer, hip, think, mouth_cover, shh, cross_arms, mic |
-| reimu・marisa | なし（腕が無い） |
 | 自作キャラ | `list_characters` の `poses`（設定したものだけ） |
 
 ## カメラと効果音
