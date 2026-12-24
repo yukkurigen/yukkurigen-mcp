@@ -17,8 +17,8 @@ description: 利用者が用意した立ち絵（PNG 1枚、または PSD）を�
 1. 画像を上げる: 手元のファイルなら `upload_image`（シェルがあれば `create_image_upload` → PUT → `confirm_image_upload`）、
    https の URL なら `import_images`（→ `your-images`）。返った `url` を使う
 2. `create_character` に `name`・`imageUrl`・声を渡す。声は `voiceOf`（組み込みキャラと同じ声: `zundamon` `metan` `tsumugi` `anko`）か、
-   `list_voices` の `speakerId`（霊夢・魔理沙など Irodori の声は準備中で 400 `voice_not_ready`）。全身の絵なら `figure: "full"`（字幕の上に収める）
-3. 返った `characterId` を `speaker` に書く。東北のキャラ（ずんだもん等）とは一緒に出せる。ゆっくり（霊夢・魔理沙）の立ち絵とは混ぜられない
+   `list_voices` の `speakerId`。全身の絵なら `figure: "full"`（字幕の上に収める）
+3. 返った `characterId` を `speaker` に書く。東北のキャラ（ずんだもん等）とは一緒に出せる
 4. 表情ごとの差分の画像（同じ構図・同じ大きさ）があれば、上げて `emotionImages`（`joy`・`sad` など16種）に渡せる。後から `update_character` でも足せる
 
 ```text
@@ -62,8 +62,8 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/own-character.mp4
 ### あなたがすること
 
 1. `list_characters` で `custom: true` のキャラを探す。`id`（20文字の英数字）、`kind`（`psd` / `png`）、`voice`、`emotions`、`poses` が返る
-2. その `id` を `speaker` に書く。東北のキャラ（ずんだもん等）とは同じ動画に出せる。ゆっくり（霊夢・魔理沙）とは混ぜられない。
-   作ったあとで `update_lines` の `speaker` を自作キャラに替えることもできる（ゆっくりのテンプレートの動画では `cast_mismatch` で断られる）
+2. その `id` を `speaker` に書く。東北のキャラ（ずんだもん等）とは同じ動画に出せる。
+   作ったあとで `update_lines` の `speaker` を自作キャラに替えることもできる（一座の違うテンプレートの動画では `cast_mismatch` で断られる）
 3. `emotion` / `pose` は、そのキャラに設定済みのものが効く。無い表情を書いても近い表情か通常の顔で描かれる
 4. あとは `dialogue-25d` と同じ手順で焼く（立ち絵は 2.5D で動く）
 
@@ -73,7 +73,7 @@ https://github.com/yukkurigen/yukkurigen-mcp/raw/main/samples/own-character.mp4
 
 ### 知っておくこと
 
-- 声は取り込むときに選んだもの（VOICEVOX。Irodori の声〈霊夢・魔理沙など〉はいま準備中で 400 `voice_not_ready`）。Irodori の声でも口は母音ごとに変わる。声と名前は `update_character` でも変えられる（表情は画面で）
+- 声は取り込むときに選んだもの（VOICEVOX）。声と名前は `update_character` でも変えられる（表情は画面で）
 - 全身の立ち絵は字幕の上に収まるよう、自動で小さめに置く（キャラ設定の「立ち絵の種類」で変えられる）
 - カメラが寄る顔の位置は、PSD は目と口の部品の範囲から描くたびに推し量る。外れていたら `update_character` の `face` で決められる（PSD のキャラでも直せる）
 
